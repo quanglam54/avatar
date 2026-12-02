@@ -1025,6 +1025,7 @@ const MAPS = (() => {
     // 💰 sân khấu Ai Là Triệu Phú dưới bảng neon
     if (typeof MIL !== 'undefined') MIL.addTo(m, { aobj, col, inter }, 960, 432);
     m.labels.push({ text: '🕹️ Máy Game', x: 1610, y: 545 });
+    m.labels.push({ text: '🎮 Game Mini', x: 370, y: 462 });
     // ♟️ bàn cờ caro
     if (typeof CARO !== 'undefined') CARO.addTo(m, { sobj, col, inter }, 250, 1230);
     if (typeof BOARD !== 'undefined') [['chess', 630], ['xiangqi', 1010], ['go', 1390], ['ludo', 1770], ['typhu', 2150]].forEach(([id, x]) => BOARD.addTo(m, { sobj, col, inter }, id, x, 1230));
@@ -1035,8 +1036,8 @@ const MAPS = (() => {
     col(m, 1430, 600, 300, 124);
     inter(m, { x: 1430, y: 590, w: 300, h: 136, ax: 1580, ay: 748, name: 'Bàn bi-a (2 người chơi)', use: () => BIL.openView(), arrow: { x: 1580, y: 600, text: 'Chơi bi-a' } });
     DATA.ARCADE.forEach((g, i) => {
-      // 8 máy đầu ở khu Máy Game · máy thứ 9 trở đi đặt ở góc phải (trên khu sofa)
-      const x = i < 8 ? 1282 + i * 82 : 2040 + (i - 8) * 95, y = i < 8 ? 470 : 425;
+      // 8 máy đầu ở khu Máy Game · máy 9–11 ở góc phải (trên khu sofa) · từ máy 12 là dãy Game Mini ở góc trên bên trái
+      const x = i < 8 ? 1282 + i * 82 : i < 11 ? 2040 + (i - 8) * 95 : 170 + (i - 11) * 80, y = i < 8 ? 470 : i < 11 ? 425 : 440;
       aobj(m, x, y, (c, t) => ART.arcadeCabinet(c, x, y, g.color, g.short || g.name, g.icon, t), { l: -50, t: -158, w: 100, h: 166 });
       col(m, x - 38, y - 14, 76, 16);
       inter(m, { x: x - 40, y: y - 150, w: 80, h: 152, ax: x, ay: y + 30, name: `Máy game ${g.name}`, use: () => UI.arcade(g.id), arrow: { x, y: y - 160, text: 'Chơi' } });

@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2048</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔢</text></svg>">
+  <link rel="stylesheet" href="../assets/style.css">
+  <style>
+    .g-hud { display: flex; gap: 8px; width: 100%; max-width: 520px; justify-content: center; }
+    .g-hud > div {
+      position: relative; flex: 1; min-width: 0; text-align: center;
+      background: linear-gradient(160deg, #b08968, #8d6a4f); color: #fbe9d7;
+      border-radius: 14px; padding: 6px 8px; font-size: 11px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .06em;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 6px 14px -8px rgba(0, 0, 0, .5);
+    }
+    .g-hud b { display: block; font-size: 22px; color: #fff; letter-spacing: 0; font-variant-numeric: tabular-nums; line-height: 1.2; }
+    .g-hud .newbest b { color: #ffe066; }
+    .plus {
+      position: absolute; left: 50%; top: 12px; transform: translateX(-50%);
+      font-size: 18px; font-weight: 800; color: #ffe066; pointer-events: none; white-space: nowrap;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, .35); animation: plusUp .75s ease-out forwards;
+    }
+    @keyframes plusUp { from { opacity: 1; transform: translate(-50%, 0) scale(1.1); } to { opacity: 0; transform: translate(-50%, -38px) scale(.9); } }
+
+    #area { touch-action: none; }
+    .board {
+      --gap: 10px; --ts: 70px;
+      position: relative; border-radius: 16px; touch-action: none; user-select: none; -webkit-user-select: none;
+      background: linear-gradient(160deg, #bfa58c, #a68a72);
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, .2), 0 16px 34px -18px rgba(60, 30, 10, .8);
+      cursor: grab;
+    }
+    .cell {
+      position: absolute; width: var(--ts); height: var(--ts); border-radius: 10px;
+      background: rgba(244, 233, 220, .35); box-shadow: inset 0 2px 4px rgba(90, 60, 30, .18);
+    }
+    .tile {
+      position: absolute; left: 0; top: 0; width: var(--ts); height: var(--ts);
+      transition: transform .11s ease-in-out; will-change: transform; z-index: 2;
+    }
+    .board.noanim .tile { transition: none; }
+    .tile.dying { z-index: 1; }
+    .tile .in {
+      width: 100%; height: 100%; border-radius: 10px;
+      display: grid; place-items: center; font-weight: 800; letter-spacing: -.03em;
+      font-size: calc(var(--ts) * .46); line-height: 1; font-variant-numeric: tabular-nums;
+      box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .1), 0 3px 8px -4px rgba(80, 40, 10, .45);
+    }
+    .tile .in.d3 { font-size: calc(var(--ts) * .38); }
+    .tile .in.d4 { font-size: calc(var(--ts) * .3); }
+    .tile .in.d5 { font-size: calc(var(--ts) * .24); }
+    .tile .in.d6 { font-size: calc(var(--ts) * .2); }
+    .tile.new .in { animation: appear .18s ease-out .1s backwards; }
+    .tile.merged { z-index: 3; }
+    .tile.merged .in { animation: popIn .2s ease-out .1s backwards; }
+    @keyframes appear { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: scale(1); } }
+    @keyframes popIn { 0% { transform: scale(0); } 55% { transform: scale(1.2); } 100% { transform: scale(1); } }
+    .board.shake { animation: shake .22s; }
+    @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+    .v2 { background: #f3e9dc; color: #6b5a4c; }
+    .v4 { background: #f0dcbc; color: #6b5a4c; }
+    .v8 { background: #f5b179; color: #fff; }
+    .v16 { background: #f6955f; color: #fff; }
+    .v32 { background: #f67c5f; color: #fff; }
+    .v64 { background: #f45d3c; color: #fff; }
+    .v128 { background: #edcf72; color: #fff; box-shadow: 0 0 14px 2px rgba(243, 215, 116, .35), inset 0 -3px 0 rgba(0,0,0,.08); }
+    .v256 { background: #edcc61; color: #fff; box-shadow: 0 0 16px 3px rgba(243, 215, 116, .45), inset 0 -3px 0 rgba(0,0,0,.08); }
+    .v512 { background: #edc850; color: #fff; box-shadow: 0 0 18px 4px rgba(243, 215, 116, .55), inset 0 -3px 0 rgba(0,0,0,.08); }
+    .v1024 { background: #edc53f; color: #fff; box-shadow: 0 0 20px 5px rgba(243, 215, 116, .62), inset 0 -3px 0 rgba(0,0,0,.08); }
+    .v2048 { background: linear-gradient(135deg, #f7d03c, #eda81e); color: #fff; box-shadow: 0 0 24px 6px rgba(247, 200, 60, .75), inset 0 -3px 0 rgba(0,0,0,.08); }
+    .vbig { background: linear-gradient(135deg, #e8590c, #c2255c); color: #fff; box-shadow: 0 0 24px 6px rgba(232, 89, 12, .55); }
+
+    .g-bar { display: flex; gap: 10px; justify-content: center; align-items: center; width: 100%; max-width: 520px; }
+    .g-btn {
+      position: relative; height: 48px; border-radius: 14px; border: 0; padding: 0 14px;
+      font-weight: 800; font-size: 15px; color: #fff; white-space: nowrap;
+      background: linear-gradient(160deg, #f59f00, #e8590c);
+      box-shadow: 0 4px 0 #a8430a, inset 0 2px 0 rgba(255, 255, 255, .3);
+      touch-action: manipulation; user-select: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .g-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #a8430a; }
+    .g-btn:disabled { filter: grayscale(1); opacity: .5; cursor: default; transform: none; }
+    .g-btn.undo { width: 56px; padding: 0; font-size: 22px; background: linear-gradient(160deg, #a07a5c, #7a5a42); box-shadow: 0 4px 0 #533a27, inset 0 2px 0 rgba(255,255,255,.25); }
+    .g-btn.undo:active { box-shadow: 0 1px 0 #533a27; }
+    .g-btn.undo b {
+      position: absolute; right: -6px; top: -6px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px;
+      background: #ff4d6d; color: #fff; font-size: 13px; line-height: 18px; border: 2px solid #fff;
+    }
+    .g-btn.cash { flex: 1; max-width: 260px; }
+    .g-mute { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--card-2); font-size: 18px; touch-action: manipulation; flex: none; }
+    .ov-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .g-hint { font-size: 12px; color: var(--muted); text-align: center; margin-top: -4px; }
+    .g-hint .tc { display: none; }
+    @media (hover: none) and (pointer: coarse) { .g-hint .kb { display: none; } .g-hint .tc { display: inline; } }
+    @media (max-width: 400px) {
+      .g-btn { font-size: 14px; padding: 0 10px; }
+      .g-hud b { font-size: 19px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game-layout">
+    <section class="stage">
+      <div class="g-hud">
+        <div id="scoreBox">Điểm<b id="score">0</b></div>
+        <div id="bestBox">Kỷ lục<b id="best">0</b></div>
+        <div>Ô lớn nhất<b id="maxTile">2</b></div>
+      </div>
+      <div class="play-area" id="area"><div class="board" id="board"></div></div>
+      <div class="g-bar">
+        <button class="g-btn undo" id="bUndo" title="Hoàn tác (Z)">↩️<b id="nUndo">3</b></button>
+        <button class="g-btn cash" id="bCash" title="Kết thúc ván và nhận thưởng">💰 Nghỉ &amp; nhận thưởng</button>
+        <button class="g-mute" id="bMute" title="Bật/tắt âm thanh">🔊</button>
+      </div>
+      <div class="g-hint"><span class="kb">⌨️ Mũi tên / WASD để trượt · Z hoàn tác</span><span class="tc">👆 Vuốt trên bàn chơi để trượt</span></div>
+    </section>
+    <aside class="side" id="side"></aside>
+  </main>
+
+  <script src="../assets/common.js"></script>
+  <script>
+    GH.initGame('g2048');
+    const ID = 'g2048', N = 4, UNDO_MAX = 3;
+    const $ = (id) => document.getElementById(id);
+    const area = $('area'), boardEl = $('board');
+
+    /* ---------- Logic thuần (không DOM) ---------- */
+    function lines(dir) {
+      const out = [];
+      for (let i = 0; i < N; i++) {
+        const line = [];
+        for (let j = 0; j < N; j++) {
+          if (dir === 'left') line.push([i, j]);
+          else if (dir === 'right') line.push([i, N - 1 - j]);
+          else if (dir === 'up') line.push([j, i]);
+          else line.push([N - 1 - j, i]);
+        }
+        out.push(line);
+      }
+      return out;
+    }
+    /** Trượt cả bàn. Trả về lưới mới, điểm cộng, có di chuyển không, và danh sách thao tác cho hoạt ảnh. */
+    function slide(grid, dir) {
+      const g = grid.map((r) => r.map(() => 0));
+      const moves = [], merges = [];
+      let gained = 0, moved = false;
+      for (const line of lines(dir)) {
+        let pos = 0, lastV = 0, lastMergeable = false;
+        for (const [r, c] of line) {
+          const v = grid[r][c];
+          if (!v) continue;
+          if (lastMergeable && lastV === v) {
+            const [tr, tc] = line[pos - 1];
+            g[tr][tc] = v * 2;
+            gained += v * 2;
+            moves.push({ fr: r, fc: c, tr, tc, merge: true });
+            // ô đứng trước cũng tham gia gộp
+            const prev = moves.find((m) => m.tr === tr && m.tc === tc && !m.merge);
+            if (prev) prev.merge = true;
+            merges.push({ r: tr, c: tc, v: v * 2 });
+            moved = true;
+            lastMergeable = false;
+          } else {
+            const [tr, tc] = line[pos++];
+            g[tr][tc] = v;
+            if (tr !== r || tc !== c) moved = true;
+            moves.push({ fr: r, fc: c, tr, tc, merge: false });
+            lastV = v; lastMergeable = true;
+          }
+        }
+      }
+      return { grid: g, gained, moved, moves, merges };
+    }
+    function slideLine(arr) {
+      const grid = [arr.slice(), [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+      const r = slide(grid, 'left');
+      return { out: r.grid[0], gained: r.gained };
+    }
+    function canMove(grid) {
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+        const v = grid[r][c];
+        if (!v) return true;
+        if (c + 1 < N && grid[r][c + 1] === v) return true;
+        if (r + 1 < N && grid[r + 1][c] === v) return true;
+      }
+      return false;
+    }
+    const maxOf = (grid) => Math.max(...grid.flat());
+
+    /* ---------- Âm thanh ---------- */
+    let AC = null, muted = !!GH.load('g2048_mute', false);
+    function tone(freq, dur = 0.09, type = 'sine', vol = 0.08, delay = 0) {
+      if (muted) return;
+      try {
+        if (!AC) { const A = window.AudioContext || window.webkitAudioContext; if (A) AC = new A(); }
+        if (!AC) return;
+        if (AC.state === 'suspended') AC.resume();
+        const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
+        o.type = type; o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g).connect(AC.destination);
+        o.start(t); o.stop(t + dur + 0.02);
+      } catch (e) { /* bỏ qua */ }
+    }
+    const sfx = {
+      slide: () => tone(220, 0.05, 'triangle', 0.03),
+      merge: (v) => tone(260 * Math.pow(2, Math.log2(v) / 6), 0.12, 'sine', 0.09),
+      bump: () => tone(110, 0.08, 'square', 0.025),
+      win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.2, 'triangle', 0.08, i * 0.1)),
+      over: () => [392, 330, 262].forEach((f, i) => tone(f, 0.22, 'sine', 0.07, i * 0.14)),
+    };
+    function renderMute() { $('bMute').textContent = muted ? '🔇' : '🔊'; }
+    $('bMute').onclick = () => { muted = !muted; GH.save('g2048_mute', muted); renderMute(); };
+    renderMute();
+
+    /* ---------- Bố cục ---------- */
+    let TS = 70, GAP = 10;
+    const px = (i) => GAP + i * (TS + GAP);
+    function layout() {
+      const w = area.clientWidth || 320;
+      const hAvail = window.innerHeight - 250;
+      const size = Math.floor(Math.max(240, Math.min(w, 500, hAvail)));
+      GAP = Math.max(6, Math.round(size * 0.028));
+      TS = (size - GAP * (N + 1)) / N;
+      boardEl.style.width = boardEl.style.height = size + 'px';
+      boardEl.style.setProperty('--ts', TS + 'px');
+      boardEl.style.setProperty('--gap', GAP + 'px');
+      boardEl.querySelectorAll('.cell').forEach((el) => {
+        el.style.left = px(+el.dataset.c) + 'px';
+        el.style.top = px(+el.dataset.r) + 'px';
+      });
+      boardEl.classList.add('noanim');
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (tiles[r][c]) place(tiles[r][c].el, r, c);
+      void boardEl.offsetWidth;
+      boardEl.classList.remove('noanim');
+    }
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const el = document.createElement('div');
+      el.className = 'cell'; el.dataset.r = r; el.dataset.c = c;
+      boardEl.appendChild(el);
+    }
+
+    /* ---------- Trạng thái ván ---------- */
+    let grid, tiles, score, undoLeft, history, state, wonShown, ended, bestBase;
+    const emptyGrid = () => Array.from({ length: N }, () => Array(N).fill(0));
+
+    function place(el, r, c) { el.style.transform = `translate(${px(c)}px, ${px(r)}px)`; }
+    function makeTile(v, r, c, cls) {
+      const el = document.createElement('div');
+      el.className = 'tile' + (cls ? ' ' + cls : '');
+      const digits = String(v).length;
+      el.innerHTML = `<div class="in ${v > 2048 ? 'vbig' : 'v' + v} d${digits}">${v}</div>`;
+      place(el, r, c);
+      boardEl.appendChild(el);
+      return { el, v };
+    }
+    function rebuild(cls) {
+      boardEl.querySelectorAll('.tile').forEach((el) => el.remove());
+      tiles = emptyGrid().map((row) => row.map(() => null));
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (grid[r][c]) tiles[r][c] = makeTile(grid[r][c], r, c, cls);
+    }
+    function spawn() {
+      const empty = [];
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!grid[r][c]) empty.push([r, c]);
+      if (!empty.length) return;
+      const [r, c] = empty[Math.floor(Math.random() * empty.length)];
+      const v = Math.random() < 0.9 ? 2 : 4;
+      grid[r][c] = v;
+      tiles[r][c] = makeTile(v, r, c, 'new');
+    }
+
+    function updateHud(gained) {
+      $('score').textContent = score.toLocaleString('vi-VN');
+      const best = Math.max(bestBase, score);
+      $('best').textContent = best.toLocaleString('vi-VN');
+      $('bestBox').classList.toggle('newbest', score > bestBase && bestBase > 0);
+      $('maxTile').textContent = maxOf(grid);
+      $('nUndo').textContent = undoLeft;
+      $('bUndo').disabled = !undoLeft || !history.length || state !== 'play';
+      $('bCash').disabled = state !== 'play';
+      if (gained) {
+        const p = document.createElement('span');
+        p.className = 'plus'; p.textContent = '+' + gained;
+        $('scoreBox').appendChild(p);
+        p.addEventListener('animationend', () => p.remove());
+      }
+    }
+
+    function newGame() {
+      grid = emptyGrid();
+      score = 0; undoLeft = UNDO_MAX; history = []; wonShown = false; ended = false;
+      bestBase = GH.best(ID) || 0;
+      rebuild();
+      spawn(); spawn();
+      state = 'play';
+      updateHud(0);
+    }
+
+    const blocked = () => state !== 'play' || !!area.querySelector('.overlay') || !!document.querySelector('.modal-back');
+
+    function move(dir) {
+      if (blocked()) return false;
+      const res = slide(grid, dir);
+      if (!res.moved) {
+        boardEl.classList.remove('shake'); void boardEl.offsetWidth; boardEl.classList.add('shake');
+        sfx.bump();
+        return false;
+      }
+      history.push({ grid: grid.map((r) => r.slice()), score });
+      if (history.length > UNDO_MAX) history.shift();
+
+      const next = emptyGrid().map((row) => row.map(() => null));
+      for (const m of res.moves) {
+        const t = tiles[m.fr][m.fc];
+        place(t.el, m.tr, m.tc);
+        if (m.merge) {
+          t.el.classList.add('dying');
+          setTimeout(() => t.el.remove(), 120);
+        } else next[m.tr][m.tc] = t;
+      }
+      for (const mg of res.merges) next[mg.r][mg.c] = makeTile(mg.v, mg.r, mg.c, 'merged');
+      tiles = next;
+      grid = res.grid;
+      score += res.gained;
+      spawn();
+
+      if (res.merges.length) sfx.merge(Math.max(...res.merges.map((m) => m.v)));
+      else sfx.slide();
+      updateHud(res.gained);
+
+      if (!wonShown && maxOf(grid) >= 2048) {
+        wonShown = true;
+        setTimeout(showWin, 320);
+      } else if (!canMove(grid)) {
+        state = 'over';
+        updateHud(0);
+        setTimeout(() => finish('😵 Hết nước đi!', false), 650);
+      }
+      return true;
+    }
+
+    function undo() {
+      if (blocked() || !undoLeft || !history.length) return;
+      const h = history.pop();
+      grid = h.grid; score = h.score; undoLeft--;
+      rebuild();
+      boardEl.classList.add('noanim'); void boardEl.offsetWidth; boardEl.classList.remove('noanim');
+      tone(330, 0.08, 'triangle', 0.05); tone(247, 0.1, 'triangle', 0.05, 0.07);
+      updateHud(0);
+    }
+
+    function finish(title, win) {
+      if (ended) return;
+      ended = true; state = 'over';
+      updateHud(0);
+      if (!win) sfx.over();
+      GH.gameOver(area, ID, Math.floor(score), {
+        title, win,
+        note: `Ô lớn nhất: <b>${maxOf(grid)}</b>`,
+      }, newGame);
+    }
+
+    function twoButtonOverlay(html, aText, aFn, bText, bFn) {
+      GH.overlay(area, html + `<div class="ov-btns"><button class="btn ghost" data-a>${aText}</button><button class="btn" data-b>${bText}</button></div>`);
+      const o = area.querySelector('.overlay');
+      const close = () => o.remove();
+      o.querySelector('[data-a]').onclick = (e) => { e.stopPropagation(); close(); aFn(); };
+      o.querySelector('[data-b]').onclick = (e) => { e.stopPropagation(); close(); bFn(); };
+    }
+
+    function showWin() {
+      if (state !== 'play') return;
+      sfx.win();
+      twoButtonOverlay(`<h2>🏆 Bạn đạt 2048!</h2><div class="big">${score.toLocaleString('vi-VN')}</div><p>Tuyệt vời! Chơi tiếp để phá kỷ lục<br>hoặc nghỉ tay nhận thưởng ngay.</p>`,
+        '💰 Nhận thưởng', () => finish('Chinh phục 2048!', true),
+        '▶️ Chơi tiếp', () => { if (!canMove(grid)) finish('😵 Hết nước đi!', true); });
+    }
+
+    function askCash() {
+      if (blocked()) return;
+      twoButtonOverlay(`<h2>💰 Nghỉ tay?</h2><p>Kết thúc ván này và nhận thưởng<br>với <b>${score.toLocaleString('vi-VN')}</b> điểm.</p>`,
+        'Chơi tiếp', () => {},
+        '💰 Nhận thưởng', () => finish('Nghỉ tay!', maxOf(grid) >= 2048));
+    }
+
+    /* ---------- Điều khiển ---------- */
+    const KEYS = {
+      ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down',
+      a: 'left', d: 'right', w: 'up', s: 'down', A: 'left', D: 'right', W: 'up', S: 'down',
+    };
+    document.addEventListener('keydown', (e) => {
+      if (/input|textarea/i.test(e.target.tagName)) return;
+      const dir = KEYS[e.key];
+      if (dir) { e.preventDefault(); move(dir); return; }
+      if (e.key === 'z' || e.key === 'Z' || e.key === 'Backspace') { e.preventDefault(); undo(); }
+    });
+    GH.onSwipe(boardEl, (dir) => move(dir));
+    // kéo chuột trên máy tính
+    let drag = null;
+    boardEl.addEventListener('mousedown', (e) => { drag = { x: e.clientX, y: e.clientY }; });
+    window.addEventListener('mouseup', (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      drag = null;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 30) return;
+      move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+    });
+    $('bUndo').onclick = undo;
+    $('bCash').onclick = askCash;
+
+    let rsz;
+    window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(layout, 80); });
+
+    // cho phép kiểm thử
+    window.G2048 = { slide, slideLine, canMove, move, undo, finish, get grid() { return grid; }, set grid(g) { grid = g; rebuild(); updateHud(0); }, get score() { return score; }, set score(s) { score = s; updateHud(0); }, get state() { return state; } };
+
+    newGame();
+    layout();
+    state = 'ready';
+    updateHud(0);
+    GH.overlay(area, `<h2>🔢 2048</h2><p>Trượt để <b>gộp hai ô cùng số</b>.<br>Ghép đến ô <b>2048</b> huyền thoại!<br>↩️ Hoàn tác tối đa 3 lần mỗi ván.</p>`, 'Bắt đầu', () => { state = 'play'; updateHud(0); });
+  </script>
+</body>
+</html>

@@ -1,0 +1,973 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Xếp Gạch</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧱</text></svg>">
+  <link rel="stylesheet" href="../assets/style.css">
+  <style>
+    #cv { display: block; touch-action: none; cursor: pointer; border-radius: 18px; box-shadow: 0 16px 36px -16px rgba(0, 0, 0, .7); }
+    .play-area { min-height: 300px; }
+    .xg-tools { position: absolute; display: flex; gap: 6px; z-index: 3; }
+    .xg-tools button {
+      width: 38px; height: 34px; border-radius: 11px; font-size: 16px; line-height: 1;
+      border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .1); color: #fff;
+      display: grid; place-items: center; touch-action: manipulation;
+    }
+    .xg-tools button:active { background: rgba(255, 255, 255, .25); }
+    .xg-bar {
+      width: 100%; max-width: 440px; display: grid; gap: 8px;
+      grid-template-columns: repeat(3, 1fr) 1.15fr; grid-template-rows: 50px 50px;
+      user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    }
+    .xg-bar button {
+      border: 0; border-radius: 16px; color: #fff; font-size: 24px; font-weight: 800; line-height: 1;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      background: linear-gradient(180deg, #6d4bd1, #452c94); touch-action: none;
+      box-shadow: 0 4px 0 #2a1a5e, inset 0 2px 0 rgba(255, 255, 255, .28);
+      transition: transform .05s, box-shadow .05s, filter .05s;
+    }
+    .xg-bar button small { font-size: 11px; font-weight: 700; opacity: .85; }
+    .xg-bar button.rot { font-size: 30px; font-weight: 900; background: linear-gradient(180deg, #ff7aa8, #d9467d); box-shadow: 0 4px 0 #8f2450, inset 0 2px 0 rgba(255, 255, 255, .3); }
+    .xg-bar button.drop { grid-column: 4; grid-row: 1 / span 2; background: linear-gradient(180deg, #2fd6b0, #13977c); box-shadow: 0 4px 0 #0b5c4c, inset 0 2px 0 rgba(255, 255, 255, .3); font-size: 30px; }
+    .xg-bar button.hold { font-size: 16px; background: linear-gradient(180deg, #ffbe55, #e08a12); box-shadow: 0 4px 0 #8c5208, inset 0 2px 0 rgba(255, 255, 255, .35); }
+    .xg-bar button.on { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 0, .45), inset 0 2px 0 rgba(255, 255, 255, .2); filter: brightness(1.15); }
+    .xg-keys { display: none; color: var(--muted); font-size: 13px; text-align: center; line-height: 1.9; }
+    @media (hover: hover) and (pointer: fine) and (min-width: 700px) {
+      .xg-bar { display: none; }
+      .xg-keys { display: block; }
+    }
+    .overlay kbd { margin: 0 1px; }
+  </style>
+</head>
+<body>
+  <main class="game-layout">
+    <section class="stage">
+      <div class="play-area" id="area">
+        <canvas id="cv" width="320" height="440"></canvas>
+        <div class="xg-tools" id="tools">
+          <button id="bPause" title="Tạm dừng (P)" aria-label="Tạm dừng">⏸</button>
+          <button id="bMute" title="Bật/tắt âm thanh (M)" aria-label="Âm thanh">🔊</button>
+        </div>
+      </div>
+      <div class="xg-bar" id="bar">
+        <button class="hold" data-act="hold" aria-label="Giữ khối">Giữ</button>
+        <button class="rot" data-act="ccw" aria-label="Xoay ngược">↺</button>
+        <button class="rot" data-act="cw" aria-label="Xoay">↻</button>
+        <button class="drop" data-act="hard" aria-label="Thả thẳng">⤓<small>Thả</small></button>
+        <button data-act="left" aria-label="Sang trái">◀&#xFE0E;</button>
+        <button data-act="down" aria-label="Rơi nhanh">▼&#xFE0E;</button>
+        <button data-act="right" aria-label="Sang phải">▶&#xFE0E;</button>
+      </div>
+      <div class="xg-keys">
+        <kbd>←</kbd> <kbd>→</kbd> di chuyển · <kbd>↑</kbd>/<kbd>X</kbd> xoay · <kbd>Z</kbd> xoay ngược · <kbd>↓</kbd> rơi nhanh ·
+        <kbd>Space</kbd> thả thẳng · <kbd>C</kbd>/<kbd>Shift</kbd> giữ khối · <kbd>P</kbd> tạm dừng · <kbd>M</kbd> âm thanh
+      </div>
+    </section>
+    <aside class="side" id="side"></aside>
+  </main>
+
+  <script src="../assets/common.js"></script>
+  <script>
+    GH.initGame('xepgach');
+    const GID = 'xepgach';
+    const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+    const area = document.getElementById('area');
+    const bar = document.getElementById('bar');
+    const tools = document.getElementById('tools');
+    const $ = (id) => document.getElementById(id);
+
+    /* ================= Luật chơi ================= */
+    const COLS = 10, ROWS = 20, HID = 2, TOT = ROWS + HID;
+    const TYPES = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
+    const SHAPES = {
+      I: [[0, 0, 0, 0], [1, 1, 1, 1], [0, 0, 0, 0], [0, 0, 0, 0]],
+      O: [[1, 1], [1, 1]],
+      T: [[0, 1, 0], [1, 1, 1], [0, 0, 0]],
+      S: [[0, 1, 1], [1, 1, 0], [0, 0, 0]],
+      Z: [[1, 1, 0], [0, 1, 1], [0, 0, 0]],
+      J: [[1, 0, 0], [1, 1, 1], [0, 0, 0]],
+      L: [[0, 0, 1], [1, 1, 1], [0, 0, 0]],
+    };
+    // Bảng màu kẹo dẻo riêng của Xếp Gạch
+    const COLORS = { I: '#ff5f8f', O: '#33d6a6', T: '#ffb340', S: '#9b7bff', Z: '#3fb8f5', J: '#a8e04a', L: '#ff7ad9' };
+    const rotCW = (m) => m.map((row, r) => row.map((_, c) => m[m.length - 1 - c][r]));
+    const CELLS = {};
+    TYPES.forEach((t) => {
+      let m = SHAPES[t];
+      CELLS[t] = [];
+      for (let r = 0; r < 4; r++) {
+        const list = [];
+        m.forEach((row, y) => row.forEach((v, x) => { if (v) list.push([x, y]); }));
+        CELLS[t].push(list);
+        m = rotCW(m);
+      }
+    });
+    // Bảng đá tường kiểu SRS (y hướng lên như bảng gốc; khi dùng thì đảo dấu)
+    const KICK_JLSTZ = {
+      '01': [[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]],
+      '10': [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]],
+      '12': [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]],
+      '21': [[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]],
+      '23': [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]],
+      '32': [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]],
+      '30': [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]],
+      '03': [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]],
+    };
+    const KICK_I = {
+      '01': [[0, 0], [-2, 0], [1, 0], [-2, -1], [1, 2]],
+      '10': [[0, 0], [2, 0], [-1, 0], [2, 1], [-1, -2]],
+      '12': [[0, 0], [-1, 0], [2, 0], [-1, 2], [2, -1]],
+      '21': [[0, 0], [1, 0], [-2, 0], [1, -2], [-2, 1]],
+      '23': [[0, 0], [2, 0], [-1, 0], [2, 1], [-1, -2]],
+      '32': [[0, 0], [-2, 0], [1, 0], [-2, -1], [1, 2]],
+      '30': [[0, 0], [1, 0], [-2, 0], [1, -2], [-2, 1]],
+      '03': [[0, 0], [-1, 0], [2, 0], [-1, 2], [2, -1]],
+    };
+    const LINE_PTS = [0, 100, 300, 500, 800];
+    const LOCK_DELAY = 0.5, MAX_RESETS = 15, CLEAR_TIME = 0.3;
+    const DAS = 0.17, ARR = 0.05, SOFT_INTERVAL = 0.03;
+    const gravityOf = (lv) => Math.max(1 / 60, Math.pow(0.8 - (lv - 1) * 0.007, lv - 1));
+
+    let board, cur, queue, holdT, canHold, score, lines, level, combo, b2b;
+    let state = 'ready'; // ready | play | clear | pause | over
+    let gravAcc, lockT, resets, lowestY, clearRows, clearT, overT, reported, frozen = false;
+    let particles = [], popups = [], lockFlash = [], shake = 0, playTime = 0;
+    const input = { left: false, right: false, down: false, dir: 0, dasT: 0, arrT: 0 };
+
+    const emptyRow = () => new Array(COLS).fill(null);
+
+    function refillQueue() {
+      while (queue.length < 14) {
+        const bag = TYPES.slice();
+        for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+        queue.push(...bag);
+      }
+    }
+
+    function collide(t, r, x, y) {
+      for (const [cx, cy] of CELLS[t][r]) {
+        const X = x + cx, Y = y + cy;
+        if (X < 0 || X >= COLS || Y >= TOT) return true;
+        if (Y >= 0 && board[Y][X]) return true;
+      }
+      return false;
+    }
+
+    function reset() {
+      board = Array.from({ length: TOT }, emptyRow);
+      queue = []; refillQueue();
+      holdT = null; canHold = true;
+      score = 0; lines = 0; level = 1; combo = -1; b2b = false;
+      cur = null; gravAcc = 0; lockT = 0; resets = 0; lowestY = 0;
+      clearRows = []; clearT = 0; overT = 0; reported = false; playTime = 0;
+      particles = []; popups = []; lockFlash = [];
+      input.left = input.right = input.down = false; input.dir = 0;
+      state = 'ready';
+    }
+
+    function spawn(t) {
+      if (!t) { t = queue.shift(); refillQueue(); }
+      const x = t === 'O' ? 4 : 3;
+      cur = { t, r: 0, x, y: 0 };
+      gravAcc = 0; lockT = 0; resets = 0;
+      if (collide(t, 0, x, 0)) { topOut(); return false; }
+      if (!collide(t, 0, x, 1)) cur.y = 1; // rơi ngay 1 hàng để lộ ra
+      lowestY = cur.y;
+      return true;
+    }
+
+    function afterMove() {
+      // đặt lại thời gian khoá khi di chuyển/xoay (có giới hạn)
+      if (resets < MAX_RESETS) { lockT = 0; if (collide(cur.t, cur.r, cur.x, cur.y + 1)) resets++; }
+    }
+
+    function tryMove(dx, dy) {
+      if (!cur || state !== 'play') return false;
+      if (collide(cur.t, cur.r, cur.x + dx, cur.y + dy)) return false;
+      cur.x += dx; cur.y += dy;
+      if (cur.y > lowestY) { lowestY = cur.y; resets = 0; lockT = 0; }
+      if (dx) afterMove();
+      return true;
+    }
+
+    function rotate(dir) {
+      if (!cur || state !== 'play') return false;
+      if (cur.t === 'O') { sfx.rotate(); return true; }
+      const from = cur.r, to = (from + dir + 4) % 4;
+      const table = cur.t === 'I' ? KICK_I : KICK_JLSTZ;
+      for (const [kx, ky] of table['' + from + to]) {
+        if (!collide(cur.t, to, cur.x + kx, cur.y - ky)) {
+          cur.x += kx; cur.y -= ky; cur.r = to;
+          if (cur.y > lowestY) { lowestY = cur.y; resets = 0; lockT = 0; }
+          afterMove();
+          sfx.rotate();
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function ghostY() {
+      let y = cur.y;
+      while (!collide(cur.t, cur.r, cur.x, y + 1)) y++;
+      return y;
+    }
+
+    function hardDrop() {
+      if (!cur || state !== 'play') return;
+      const gy = ghostY(), d = gy - cur.y;
+      // vệt rơi
+      for (const [cx, cy] of CELLS[cur.t][cur.r]) {
+        for (let k = 0; k < 3; k++) particles.push({ x: cur.x + cx + Math.random(), y: cur.y + cy + Math.random() * Math.max(1, d), vx: 0, vy: 2 + Math.random() * 4, life: 0.25 + Math.random() * 0.2, max: 0.45, col: COLORS[cur.t], s: 0.12, streak: true });
+      }
+      cur.y = gy;
+      score += d * 2;
+      shake = Math.min(0.14, 0.04 + d * 0.006);
+      lock();
+    }
+
+    function doHold() {
+      if (!cur || state !== 'play' || !canHold) return false;
+      const t = cur.t;
+      canHold = false;
+      sfx.hold();
+      if (holdT) { const h = holdT; holdT = t; spawn(h); }
+      else { holdT = t; spawn(); }
+      return true;
+    }
+
+    function lock() {
+      const cells = CELLS[cur.t][cur.r].map(([cx, cy]) => [cur.x + cx, cur.y + cy]);
+      let allHidden = true;
+      for (const [X, Y] of cells) {
+        if (Y < 0) { cur = null; topOut(); return; }
+        board[Y][X] = cur.t;
+        if (Y >= HID) allHidden = false;
+        lockFlash.push({ X, Y, t: 0.18 });
+      }
+      cur = null;
+      canHold = true;
+      sfx.lock();
+      if (allHidden) { topOut(); return; }
+      const full = [];
+      for (let y = 0; y < TOT; y++) if (board[y].every(Boolean)) full.push(y);
+      if (full.length) {
+        scoreClear(full.length);
+        clearRows = full; clearT = 0; state = 'clear';
+        full.forEach((y) => {
+          for (let x = 0; x < COLS; x++) {
+            for (let k = 0; k < 3; k++) {
+              const a = Math.random() * Math.PI * 2, sp = 2 + Math.random() * 7;
+              particles.push({ x: x + 0.5, y: y + 0.5, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 3, life: 0.5 + Math.random() * 0.5, max: 1, col: COLORS[board[y][x]], s: 0.1 + Math.random() * 0.14 });
+            }
+          }
+        });
+      } else {
+        combo = -1;
+        spawn();
+      }
+    }
+
+    function scoreClear(n) {
+      combo++;
+      let pts = LINE_PTS[n] * level;
+      const words = ['', '1 hàng', '2 hàng', '3 hàng!', 'XẾP 4 HÀNG!'];
+      let b2bHit = false;
+      if (n === 4) { if (b2b) { pts = Math.round(pts * 1.5); b2bHit = true; } b2b = true; }
+      else b2b = false;
+      if (combo > 0) pts += 50 * combo * level;
+      score += pts;
+      addPopup(words[n], n === 4 ? '#ffe066' : '#fff', n === 4 ? 1.35 : 1);
+      if (b2bHit) addPopup('Liên tiếp ×1,5', '#7cf5d8', 0.85);
+      if (combo > 0) addPopup('Liên hoàn ×' + combo, '#ffb3d9', 0.85);
+      addPopup('+' + pts.toLocaleString('vi-VN'), '#ffd166', 0.8);
+      const oldLv = level;
+      lines += n;
+      level = 1 + Math.floor(lines / 10);
+      if (level > oldLv) { addPopup('Lên cấp ' + level + '!', '#7cf5d8', 1.1); setTimeout(() => sfx.level(), 260); }
+      if (n === 4) { shake = 0.22; sfx.four(); } else sfx.clear(n);
+    }
+
+    function addPopup(text, col, size) {
+      popups.push({ text, col, size, t: 0, slot: popups.filter((p) => p.t < 0.3).length });
+    }
+
+    function removeCleared() {
+      const keep = board.filter((_, y) => !clearRows.includes(y));
+      while (keep.length < TOT) keep.unshift(emptyRow());
+      board = keep;
+      clearRows = [];
+      state = 'play';
+      spawn();
+    }
+
+    function topOut() {
+      if (state === 'over') return;
+      state = 'over'; overT = 0;
+      input.left = input.right = input.down = false;
+      sfx.over();
+    }
+
+    function finish() {
+      if (reported) return;
+      reported = true;
+      const note = `${lines} hàng · cấp ${level}`;
+      GH.gameOver(area, GID, Math.floor(score), { title: 'Hết chỗ rồi!', note }, () => { reset(); start(); });
+    }
+
+    function start() {
+      if (state !== 'ready') reset();
+      state = 'play';
+      spawn();
+    }
+
+    /* ================= Cập nhật ================= */
+    function update(dt) {
+      for (const p of particles) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; if (!p.streak) p.vy += 18 * dt; }
+      particles = particles.filter((p) => p.life > 0);
+      for (const p of popups) p.t += dt;
+      popups = popups.filter((p) => p.t < 1.3);
+      for (const f of lockFlash) f.t -= dt;
+      lockFlash = lockFlash.filter((f) => f.t > 0);
+      shake = Math.max(0, shake - dt);
+
+      if (state === 'clear') {
+        clearT += dt;
+        if (clearT >= CLEAR_TIME) removeCleared();
+        return;
+      }
+      if (state === 'over') {
+        overT += dt;
+        if (overT > 1.1) finish();
+        return;
+      }
+      if (state !== 'play' || !cur) return;
+      playTime += dt;
+
+      // DAS / ARR
+      if (input.dir) {
+        input.dasT += dt;
+        if (input.dasT >= DAS) {
+          input.arrT += dt;
+          while (input.arrT >= ARR) {
+            input.arrT -= ARR;
+            if (!tryMove(input.dir, 0)) { input.arrT = 0; break; }
+          }
+        }
+      }
+      if (!cur || state !== 'play') return;
+
+      // trọng lực
+      const g = gravityOf(level);
+      const interval = input.down ? Math.min(g, SOFT_INTERVAL) : g;
+      gravAcc += dt;
+      let guard = 0;
+      while (gravAcc >= interval && guard++ < TOT) {
+        gravAcc -= interval;
+        if (tryMove(0, 1)) { if (input.down) score += 1; }
+        else { gravAcc = 0; break; }
+      }
+      // khoá khối
+      if (collide(cur.t, cur.r, cur.x, cur.y + 1)) {
+        lockT += dt;
+        if (lockT >= LOCK_DELAY || (resets >= MAX_RESETS && lockT >= LOCK_DELAY * 0.25)) lock();
+      } else lockT = 0;
+    }
+
+    /* ================= Nhập liệu ================= */
+    function pressDir(d) {
+      if (state !== 'play') return;
+      if (d < 0) input.left = true; else input.right = true;
+      input.dir = d; input.dasT = 0; input.arrT = 0;
+      if (tryMove(d, 0)) sfx.move();
+    }
+    function releaseDir(d) {
+      if (d < 0) input.left = false; else input.right = false;
+      if (input.dir === d) {
+        input.dir = input.left ? -1 : input.right ? 1 : 0;
+        input.dasT = 0; input.arrT = 0;
+      }
+    }
+    function pressDown() {
+      if (state !== 'play') return;
+      if (!input.down) { input.down = true; gravAcc = SOFT_INTERVAL; }
+    }
+    const releaseDown = () => { input.down = false; };
+
+    function overlayOpen() { return !!area.querySelector('.overlay') || !!document.querySelector('.modal-back'); }
+
+    const KEYMAP = {
+      ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down', ArrowUp: 'cw', KeyX: 'cw', KeyZ: 'ccw',
+      Space: 'hard', KeyC: 'hold', ShiftLeft: 'hold', ShiftRight: 'hold', KeyP: 'pause', Escape: 'pause', KeyM: 'mute',
+      KeyA: 'left', KeyD: 'right', KeyS: 'down', KeyW: 'cw',
+    };
+    document.addEventListener('keydown', (e) => {
+      if (document.querySelector('.modal-back')) return;
+      if (/input|textarea/i.test((e.target && e.target.tagName) || '')) return;
+      const act = KEYMAP[e.code];
+      if (!act) {
+        if (e.key === 'Enter') { const b = area.querySelector('.overlay .btn'); if (b) { e.preventDefault(); b.click(); } }
+        return;
+      }
+      e.preventDefault();
+      if (e.repeat && act !== 'pause') return;
+      if (act === 'mute') { toggleMute(); return; }
+      if (act === 'pause') { if (!e.repeat) togglePause(); return; }
+      if (overlayOpen()) return;
+      doAction(act, true);
+    });
+    document.addEventListener('keyup', (e) => {
+      const act = KEYMAP[e.code];
+      if (!act) return;
+      doAction(act, false);
+    });
+    window.addEventListener('blur', () => { input.left = input.right = input.down = false; input.dir = 0; });
+
+    function doAction(act, down) {
+      ensureAudio();
+      if (!down) {
+        if (act === 'left') releaseDir(-1);
+        else if (act === 'right') releaseDir(1);
+        else if (act === 'down') releaseDown();
+        return;
+      }
+      if (act === 'left') pressDir(-1);
+      else if (act === 'right') pressDir(1);
+      else if (act === 'down') pressDown();
+      else if (act === 'cw') rotate(1);
+      else if (act === 'ccw') rotate(-1);
+      else if (act === 'hard') hardDrop();
+      else if (act === 'hold') doHold();
+    }
+
+    // nút cảm ứng (giữ để lặp lại với ◀ ▶ ▼)
+    bar.querySelectorAll('button').forEach((b) => {
+      const act = b.dataset.act;
+      let pid = null;
+      b.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (overlayOpen()) return;
+        pid = e.pointerId;
+        try { b.setPointerCapture(e.pointerId); } catch (_) { /* bỏ qua */ }
+        b.classList.add('on');
+        doAction(act, true);
+      });
+      const up = (e) => {
+        if (pid !== e.pointerId) return;
+        pid = null;
+        b.classList.remove('on');
+        doAction(act, false);
+      };
+      b.addEventListener('pointerup', up);
+      b.addEventListener('pointercancel', up);
+      b.addEventListener('lostpointercapture', up);
+      b.addEventListener('contextmenu', (e) => e.preventDefault());
+    });
+
+    // vuốt / chạm trên bàn chơi
+    let drag = null;
+    cv.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (overlayOpen() || state !== 'play') return;
+      ensureAudio();
+      drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, t: performance.now(), moved: false };
+      try { cv.setPointerCapture(e.pointerId); } catch (_) { /* bỏ qua */ }
+    });
+    cv.addEventListener('pointermove', (e) => {
+      if (!drag || drag.id !== e.pointerId || state !== 'play') return;
+      const scale = cv.getBoundingClientRect().width / L.W;
+      const step = L.c * scale * 0.85;
+      let dx = e.clientX - drag.lx;
+      while (Math.abs(dx) >= step) {
+        const d = Math.sign(dx);
+        if (tryMove(d, 0)) sfx.move();
+        drag.lx += d * step; dx -= d * step; drag.moved = true;
+      }
+      const dy = e.clientY - drag.ly;
+      if (dy >= step * 1.1 && Math.abs(e.clientY - drag.sy) > Math.abs(e.clientX - drag.sx)) {
+        const n = Math.floor(dy / (step * 1.1));
+        for (let i = 0; i < n; i++) if (tryMove(0, 1)) score += 1;
+        drag.ly += n * step * 1.1; drag.moved = true;
+      }
+    });
+    function endDrag(e) {
+      if (!drag || drag.id !== e.pointerId) return;
+      const dt = performance.now() - drag.t;
+      const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+      const d = drag;
+      drag = null;
+      if (e.type === 'pointercancel' || state !== 'play') return;
+      if (dy > 50 && dy > Math.abs(dx) * 1.5 && dt < 280) { hardDrop(); return; }
+      if (!d.moved && Math.hypot(dx, dy) < 12 && dt < 350) {
+        // chạm nửa trái xoay ngược, nửa phải xoay xuôi
+        const rect = cv.getBoundingClientRect();
+        const bx = (e.clientX - rect.left) * (L.W / rect.width);
+        rotate(bx < L.bx + L.c * COLS * 0.35 ? -1 : 1);
+      }
+    }
+    cv.addEventListener('pointerup', endDrag);
+    cv.addEventListener('pointercancel', endDrag);
+
+    /* ================= Tạm dừng & âm thanh ================= */
+    let closePause = null;
+    function pause() {
+      if (state !== 'play' && state !== 'clear') return;
+      pause.prev = state; state = 'pause';
+      input.left = input.right = input.down = false; input.dir = 0;
+      closePause = GH.overlay(area, '<h2>⏸ Tạm dừng</h2><p>Nghỉ tay chút nhé!<br>Bấm <b>Tiếp tục</b> hoặc phím <kbd>P</kbd>.</p>', 'Tiếp tục', resume);
+      $('bPause').textContent = '▶';
+    }
+    function resume() {
+      if (state !== 'pause') return;
+      if (closePause) { closePause(); closePause = null; }
+      state = pause.prev || 'play';
+      $('bPause').textContent = '⏸';
+      last = 0;
+    }
+    function togglePause() { if (state === 'pause') resume(); else pause(); }
+    $('bPause').addEventListener('click', (e) => { e.stopPropagation(); togglePause(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+
+    let muted = !!GH.load('xg_mute', false);
+    let actx = null;
+    function ensureAudio() {
+      if (muted) return;
+      try {
+        if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+        if (actx.state === 'suspended') actx.resume();
+      } catch (_) { actx = null; }
+    }
+    function tone(freq, dur, type = 'square', vol = 0.05, delay = 0, slide = 0) {
+      if (muted || !actx) return;
+      try {
+        const t0 = actx.currentTime + delay;
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, t0);
+        if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq * slide), t0 + dur);
+        g.gain.setValueAtTime(vol, t0);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g); g.connect(actx.destination);
+        o.start(t0); o.stop(t0 + dur + 0.02);
+      } catch (_) { /* bỏ qua */ }
+    }
+    const sfx = {
+      move: () => tone(330, 0.03, 'triangle', 0.03),
+      rotate: () => tone(560, 0.05, 'triangle', 0.04, 0, 1.3),
+      lock: () => tone(150, 0.08, 'sine', 0.09, 0, 0.7),
+      hold: () => { tone(420, 0.06, 'sine', 0.05); tone(630, 0.06, 'sine', 0.04, 0.05); },
+      clear: (n) => [523, 659, 784].slice(0, n + 1).forEach((f, i) => tone(f, 0.12, 'triangle', 0.06, i * 0.06)),
+      four: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.16, 'triangle', 0.07, i * 0.06)),
+      level: () => [784, 988, 1175].forEach((f, i) => tone(f, 0.12, 'sine', 0.06, i * 0.08)),
+      over: () => [392, 330, 262, 196].forEach((f, i) => tone(f, 0.22, 'sawtooth', 0.04, i * 0.15)),
+    };
+    function toggleMute() {
+      muted = !muted;
+      GH.save('xg_mute', muted);
+      $('bMute').textContent = muted ? '🔇' : '🔊';
+      if (!muted) { ensureAudio(); sfx.rotate(); }
+    }
+    $('bMute').textContent = muted ? '🔇' : '🔊';
+    $('bMute').addEventListener('click', (e) => { e.stopPropagation(); toggleMute(); });
+
+    /* ================= Bố cục ================= */
+    let L = null;
+    const spriteCache = {};
+
+    function layout() {
+      const aw = Math.max(250, Math.min(area.clientWidth, 820));
+      const rect = area.getBoundingClientRect();
+      const top = rect.top + window.scrollY;
+      const barH = bar.offsetParent ? bar.offsetHeight + 14 : 0;
+      const keysEl = document.querySelector('.xg-keys');
+      const keysH = keysEl && keysEl.offsetParent ? keysEl.offsetHeight + 14 : 0;
+      const ah = Math.max(330, Math.min(window.innerHeight - top - barH - keysH - 22, 960));
+      const m = 8;
+      const cH = Math.floor((ah - 2 * m) / ROWS);
+      const sideOne = (c) => Math.max(84, Math.round(c * 4.4));
+      const sideTwo = (c) => Math.max(108, Math.round(c * 4.6));
+      let c1 = Math.min(cH, 40);
+      while (c1 > 10 && 3 * m + 10 * c1 + sideOne(c1) > aw) c1--;
+      let c2 = Math.min(cH, 40);
+      while (c2 > 10 && 4 * m + 10 * c2 + 2 * sideTwo(c2) > aw) c2--;
+      const two = c2 >= c1 && c2 >= 22;
+      const c = two ? c2 : c1;
+      const dpr = Math.min(3, window.devicePixelRatio || 1);
+      const bw = COLS * c, bh = ROWS * c;
+      const H = bh + 2 * m;
+      let W, bx, cols;
+      if (two) {
+        const s = sideTwo(c);
+        W = 4 * m + bw + 2 * s;
+        bx = 2 * m + s;
+        cols = { left: { x: m, w: s }, right: { x: 3 * m + s + bw, w: s } };
+      } else {
+        const s = sideOne(c);
+        W = 3 * m + bw + s;
+        bx = m;
+        cols = { left: { x: 2 * m + bw, w: s }, right: { x: 2 * m + bw, w: s } };
+      }
+      L = { W, H, c, m, dpr, bx, by: m, bw, bh, two, cols };
+      buildPanels();
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      cv.style.width = W + 'px'; cv.style.height = H + 'px';
+      // nút tạm dừng / âm thanh nằm cuối cột bên
+      const offX = (area.clientWidth - W) / 2;
+      const tc = L.toolsAt;
+      tools.style.left = Math.round(offX + tc.x) + 'px';
+      tools.style.top = Math.round(tc.y) + 'px';
+      for (const k in spriteCache) delete spriteCache[k];
+      buildBg();
+    }
+
+    function buildPanels() {
+      const { H, m, c, two, cols } = L;
+      const lh = Math.max(16, Math.round(c * 0.62)); // nhãn
+      const g = 8, toolsH = 34;
+      const statFs = Math.round(Math.min(26, Math.max(15, c * 0.8)));
+      const statH = Math.round(statFs * 1.05 + 16);
+      const avail = H - 2 * m;
+      const P = {};
+      if (two) {
+        const lc = cols.left, rc = cols.right;
+        const holdH = Math.round(Math.min(lc.w * 0.7, c * 3.2));
+        P.hold = { x: lc.x, y: m, w: lc.w, h: lh + holdH };
+        P.stats = { x: lc.x, y: m + lh + holdH + g, w: lc.w, h: statH * 3 + 12 };
+        L.toolsAt = { x: lc.x + (lc.w - 82) / 2, y: P.stats.y + P.stats.h + g + 2 };
+        const slotH = Math.round(Math.min(rc.w * 0.6, c * 2.9));
+        P.next = { x: rc.x, y: m, w: rc.w, h: lh + slotH * 3 + 10, slotH };
+      } else {
+        const sc = cols.left;
+        const fixed = 2 * lh + 3 * statH + 12 + 3 * g + toolsH;
+        const rest = avail - fixed;
+        const holdH = Math.round(Math.max(30, Math.min(sc.w * 0.62, rest * 0.25)));
+        const slotH = Math.round(Math.max(28, Math.min(sc.w * 0.52, (rest - holdH - 10) / 3)));
+        P.hold = { x: sc.x, y: m, w: sc.w, h: lh + holdH };
+        P.next = { x: sc.x, y: P.hold.y + P.hold.h + g, w: sc.w, h: lh + slotH * 3 + 10, slotH };
+        P.stats = { x: sc.x, y: P.next.y + P.next.h + g, w: sc.w, h: statH * 3 + 12 };
+        L.toolsAt = { x: sc.x + (sc.w - 82) / 2, y: Math.min(H - m - toolsH, P.stats.y + P.stats.h + g) };
+      }
+      L.P = P; L.lh = lh; L.statH = statH; L.statFs = statFs;
+      const mcHold = Math.min((P.hold.w - 14) / 4.3, (P.hold.h - lh - 8) / 2.3);
+      const mcNext = Math.min((P.next.w - 14) / 4.3, (P.next.slotH - 6) / 2.4);
+      L.mc = Math.max(6, Math.floor(Math.min(mcHold, mcNext, c * 0.8)));
+    }
+
+    /* ================= Hình vẽ ================= */
+    function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+    function shade(h, k) {
+      const [r, g, b] = hexRgb(h);
+      const f = (v) => Math.round(k >= 0 ? v + (255 - v) * k : v * (1 + k));
+      return `rgb(${f(r)},${f(g)},${f(b)})`;
+    }
+    function rgba(h, a) { const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; }
+
+    // khối thạch dẻo bóng
+    function sprite(col, size) {
+      const key = col + '|' + size;
+      if (spriteCache[key]) return spriteCache[key];
+      const d = L.dpr;
+      const c = document.createElement('canvas');
+      c.width = Math.ceil(size * d); c.height = Math.ceil(size * d);
+      const g = c.getContext('2d');
+      g.scale(d, d);
+      const p = Math.max(0.5, size * 0.04), s = size - 2 * p, r = size * 0.26;
+      const grad = g.createLinearGradient(0, p, 0, p + s);
+      grad.addColorStop(0, shade(col, 0.32));
+      grad.addColorStop(0.55, col);
+      grad.addColorStop(1, shade(col, -0.32));
+      g.fillStyle = grad;
+      g.beginPath(); g.roundRect(p, p, s, s, r); g.fill();
+      // viền trong
+      g.strokeStyle = shade(col, -0.45); g.lineWidth = Math.max(1, size * 0.05);
+      g.beginPath(); g.roundRect(p + 0.5, p + 0.5, s - 1, s - 1, r); g.stroke();
+      // ánh sáng đáy (thạch trong)
+      const rg = g.createRadialGradient(size * 0.5, size * 0.78, 0, size * 0.5, size * 0.78, size * 0.45);
+      rg.addColorStop(0, 'rgba(255,255,255,.28)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = rg; g.beginPath(); g.roundRect(p, p, s, s, r); g.fill();
+      // vệt bóng phía trên
+      const gl = g.createLinearGradient(0, p, 0, p + s * 0.45);
+      gl.addColorStop(0, 'rgba(255,255,255,.75)'); gl.addColorStop(1, 'rgba(255,255,255,.05)');
+      g.fillStyle = gl;
+      g.beginPath(); g.roundRect(p + s * 0.14, p + s * 0.08, s * 0.72, s * 0.34, s * 0.17); g.fill();
+      // đốm lấp lánh
+      g.fillStyle = 'rgba(255,255,255,.95)';
+      g.beginPath(); g.arc(p + s * 0.24, p + s * 0.24, Math.max(0.8, s * 0.07), 0, Math.PI * 2); g.fill();
+      spriteCache[key] = c;
+      return c;
+    }
+
+    let bgCanvas = null;
+    function buildBg() {
+      const { W, H, dpr } = L;
+      bgCanvas = document.createElement('canvas');
+      bgCanvas.width = Math.round(W * dpr); bgCanvas.height = Math.round(H * dpr);
+      const g = bgCanvas.getContext('2d');
+      g.scale(dpr, dpr);
+      let seed = 7;
+      const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      // trời đêm
+      const sky = g.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#0c0f2e'); sky.addColorStop(0.55, '#24164a'); sky.addColorStop(1, '#4b1d55');
+      g.fillStyle = sky; g.fillRect(0, 0, W, H);
+      // sao
+      for (let i = 0; i < W * H / 1800; i++) {
+        g.fillStyle = `rgba(255,255,255,${0.25 + rnd() * 0.6})`;
+        g.fillRect(rnd() * W, rnd() * H * 0.6, rnd() < 0.85 ? 1 : 1.8, rnd() < 0.85 ? 1 : 1.8);
+      }
+      // phố đêm: 2 lớp nhà
+      const layers = [
+        { base: H * 0.55, hMin: H * 0.08, hMax: H * 0.3, col: '#1d1640', win: 0.18 },
+        { base: H * 0.72, hMin: H * 0.06, hMax: H * 0.26, col: '#120d2b', win: 0.3 },
+      ];
+      layers.forEach((ly) => {
+        let x = -10;
+        while (x < W + 10) {
+          const bw = 18 + rnd() * 40, bh = ly.hMin + rnd() * (ly.hMax - ly.hMin);
+          const y0 = ly.base - bh;
+          g.fillStyle = ly.col;
+          g.fillRect(x, y0, bw, H - y0);
+          if (rnd() < 0.3) g.fillRect(x + bw * 0.4, y0 - 10, 2, 10); // ăng-ten
+          for (let wy = y0 + 6; wy < H - 6; wy += 9) {
+            for (let wx = x + 4; wx < x + bw - 5; wx += 7) {
+              if (rnd() < ly.win) {
+                const warm = rnd();
+                g.fillStyle = warm < 0.6 ? 'rgba(255,205,120,.75)' : warm < 0.85 ? 'rgba(255,140,200,.6)' : 'rgba(130,220,255,.6)';
+                g.fillRect(wx, wy, 3, 4);
+              }
+            }
+          }
+          x += bw + 2 + rnd() * 6;
+        }
+      });
+      // sương phố
+      const fog = g.createLinearGradient(0, H * 0.6, 0, H);
+      fog.addColorStop(0, 'rgba(255,110,180,0)'); fog.addColorStop(1, 'rgba(255,110,180,.18)');
+      g.fillStyle = fog; g.fillRect(0, H * 0.6, W, H * 0.4);
+
+      // giếng chơi bằng kính
+      const { bx, by, bw, bh, c } = L;
+      g.save();
+      g.shadowColor = 'rgba(255,95,175,.55)'; g.shadowBlur = 16;
+      g.fillStyle = 'rgba(9,8,28,.72)';
+      g.beginPath(); g.roundRect(bx - 4, by - 4, bw + 8, bh + 8, 12); g.fill();
+      g.restore();
+      const fr = g.createLinearGradient(bx, by, bx + bw, by + bh);
+      fr.addColorStop(0, '#ff7ac0'); fr.addColorStop(0.5, '#a685ff'); fr.addColorStop(1, '#4fd8ff');
+      g.strokeStyle = fr; g.lineWidth = 2.5;
+      g.beginPath(); g.roundRect(bx - 4, by - 4, bw + 8, bh + 8, 12); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,.045)'; g.lineWidth = 1;
+      g.beginPath();
+      for (let i = 1; i < COLS; i++) { g.moveTo(bx + i * c + 0.5, by); g.lineTo(bx + i * c + 0.5, by + bh); }
+      for (let j = 1; j < ROWS; j++) { g.moveTo(bx, by + j * c + 0.5); g.lineTo(bx + bw, by + j * c + 0.5); }
+      g.stroke();
+      for (let i = 1; i < COLS; i++) for (let j = 1; j < ROWS; j++) {
+        g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(bx + i * c - 0.5, by + j * c - 0.5, 2, 2);
+      }
+
+      // khung bên
+      const panel = (p, label) => {
+        g.fillStyle = 'rgba(12,10,36,.72)';
+        g.beginPath(); g.roundRect(p.x, p.y, p.w, p.h, 12); g.fill();
+        g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = 1;
+        g.beginPath(); g.roundRect(p.x + 0.5, p.y + 0.5, p.w - 1, p.h - 1, 12); g.stroke();
+        if (label) {
+          g.font = `800 ${Math.round(L.lh * 0.66)}px "Be Vietnam Pro", system-ui`;
+          g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillStyle = '#ff9fd2';
+          g.fillText(label, p.x + p.w / 2, p.y + L.lh * 0.62);
+        }
+      };
+      panel(L.P.hold, 'GIỮ');
+      panel(L.P.next, 'TIẾP THEO');
+      panel(L.P.stats, '');
+    }
+
+    function drawMini(t, cx, cy, mc, alpha = 1) {
+      const cells = CELLS[t][0];
+      let minX = 9, maxX = -9, minY = 9, maxY = -9;
+      cells.forEach(([x, y]) => { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); });
+      const w = (maxX - minX + 1) * mc, h = (maxY - minY + 1) * mc;
+      const spr = sprite(COLORS[t], mc);
+      ctx.globalAlpha = alpha;
+      cells.forEach(([x, y]) => ctx.drawImage(spr, Math.round(cx - w / 2 + (x - minX) * mc), Math.round(cy - h / 2 + (y - minY) * mc), mc, mc));
+      ctx.globalAlpha = 1;
+    }
+
+    function cellXY(X, Y) { return [L.bx + X * L.c, L.by + (Y - HID) * L.c]; }
+
+    function draw(now) {
+      if (!L) return;
+      const { W, H, c, bx, by, bw, bh, dpr } = L;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.drawImage(bgCanvas, 0, 0, W, H);
+
+      ctx.save();
+      if (shake > 0) ctx.translate(0, Math.sin(now / 18) * shake * 18);
+      ctx.beginPath(); ctx.rect(bx - 2, by, bw + 4, bh + 2); ctx.clip();
+
+      // khối đã khoá
+      const overRows = state === 'over' ? Math.floor(Math.min(1, overT / 0.9) * TOT) : 0;
+      for (let Y = HID; Y < TOT; Y++) {
+        const greyed = state === 'over' && Y >= TOT - overRows;
+        for (let X = 0; X < COLS; X++) {
+          const t = board[Y][X];
+          if (!t) continue;
+          const [x, y] = cellXY(X, Y);
+          if (state === 'clear' && clearRows.includes(Y)) continue;
+          ctx.drawImage(sprite(greyed ? '#6b6584' : COLORS[t], c), x, y, c, c);
+        }
+      }
+      // hiệu ứng xoá hàng
+      if (state === 'clear') {
+        const k = clearT / CLEAR_TIME;
+        clearRows.forEach((Y) => {
+          const [, y] = cellXY(0, Y);
+          for (let X = 0; X < COLS; X++) {
+            const t = board[Y][X];
+            const s = c * (1 - k * 0.9);
+            const [x] = cellXY(X, Y);
+            ctx.globalAlpha = 1 - k * 0.6;
+            ctx.drawImage(sprite(COLORS[t], c), x + (c - s) / 2, y + (c - s) / 2, s, s);
+          }
+          ctx.globalAlpha = (1 - k) * (0.6 + 0.4 * Math.sin(k * Math.PI * 6));
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(bx, y, bw, c);
+          ctx.globalAlpha = 1;
+        });
+      }
+      // nháy khi khoá
+      lockFlash.forEach((f) => {
+        if (f.Y < HID) return;
+        const [x, y] = cellXY(f.X, f.Y);
+        ctx.globalAlpha = f.t / 0.18 * 0.5;
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.roundRect(x + 1, y + 1, c - 2, c - 2, c * 0.25); ctx.fill();
+        ctx.globalAlpha = 1;
+      });
+
+      if (cur && (state === 'play' || state === 'pause')) {
+        const col = COLORS[cur.t];
+        // bóng ma
+        const gy = ghostY();
+        if (gy !== cur.y) {
+          CELLS[cur.t][cur.r].forEach(([cx, cy]) => {
+            const [x, y] = cellXY(cur.x + cx, gy + cy);
+            ctx.fillStyle = rgba(col, 0.16);
+            ctx.strokeStyle = rgba(col, 0.75);
+            ctx.lineWidth = Math.max(1.2, c * 0.07);
+            ctx.beginPath(); ctx.roundRect(x + c * 0.1, y + c * 0.1, c * 0.8, c * 0.8, c * 0.22); ctx.fill(); ctx.stroke();
+          });
+        }
+        // khối đang rơi (nhấp nháy nhẹ khi sắp khoá)
+        const lk = collide(cur.t, cur.r, cur.x, cur.y + 1) ? lockT / LOCK_DELAY : 0;
+        const spr = sprite(col, c);
+        CELLS[cur.t][cur.r].forEach(([cx, cy]) => {
+          const [x, y] = cellXY(cur.x + cx, cur.y + cy);
+          ctx.drawImage(spr, x, y, c, c);
+          if (lk > 0) {
+            ctx.globalAlpha = lk * 0.35;
+            ctx.fillStyle = '#fff';
+            ctx.beginPath(); ctx.roundRect(x + 1, y + 1, c - 2, c - 2, c * 0.25); ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+        });
+      }
+
+      // hạt
+      particles.forEach((p) => {
+        const a = Math.max(0, p.life / p.max);
+        const x = bx + p.x * c, y = by + (p.y - HID) * c;
+        ctx.globalAlpha = Math.min(1, a * 1.4);
+        ctx.fillStyle = p.col;
+        if (p.streak) ctx.fillRect(x - c * 0.05, y - c * 0.6, c * 0.1, c * 0.6);
+        else { ctx.beginPath(); ctx.arc(x, y, p.s * c, 0, Math.PI * 2); ctx.fill(); }
+      });
+      ctx.globalAlpha = 1;
+      ctx.restore();
+
+      // chữ nổi
+      popups.forEach((p) => {
+        const k = p.t / 1.3;
+        const fs = Math.round(c * 0.95 * p.size * (p.t < 0.12 ? 0.6 + p.t / 0.12 * 0.4 : 1));
+        const y = by + bh * 0.42 + p.slot * c * 1.15 - k * c * 1.6;
+        ctx.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
+        ctx.font = `900 ${fs}px "Be Vietnam Pro", system-ui`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = Math.max(3, fs * 0.18); ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'rgba(30,10,50,.85)';
+        ctx.strokeText(p.text, bx + bw / 2, y);
+        ctx.fillStyle = p.col;
+        ctx.fillText(p.text, bx + bw / 2, y);
+        ctx.globalAlpha = 1;
+      });
+
+      // ô giữ
+      const P = L.P, mc = L.mc;
+      if (holdT) drawMini(holdT, P.hold.x + P.hold.w / 2, P.hold.y + L.lh + (P.hold.h - L.lh) / 2 - 2, mc, canHold || !cur ? 1 : 0.35);
+      // hàng chờ
+      for (let i = 0; i < 3; i++) {
+        const cy = P.next.y + L.lh + P.next.slotH * (i + 0.5) + 2;
+        drawMini(queue[i], P.next.x + P.next.w / 2, cy, i === 0 ? mc : Math.round(mc * 0.88), i === 0 ? 1 : 0.85);
+      }
+      // điểm
+      const st = P.stats;
+      const rows = [['ĐIỂM', Math.floor(score).toLocaleString('vi-VN'), '#ffd166'], ['HÀNG', String(lines), '#7cf5d8'], ['CẤP', String(level), '#ff9fd2']];
+      rows.forEach(([lab, val, col], i) => {
+        const y = st.y + 8 + i * L.statH;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        ctx.font = `800 ${Math.round(L.lh * 0.6)}px "Be Vietnam Pro", system-ui`;
+        ctx.fillStyle = 'rgba(255,255,255,.55)';
+        ctx.fillText(lab, st.x + st.w / 2, y);
+        let fs = L.statFs;
+        ctx.font = `900 ${fs}px "Be Vietnam Pro", system-ui`;
+        while (fs > 10 && ctx.measureText(val).width > st.w - 10) { fs--; ctx.font = `900 ${fs}px "Be Vietnam Pro", system-ui`; }
+        ctx.fillStyle = col;
+        ctx.fillText(val, st.x + st.w / 2, y + Math.round(L.lh * 0.6) + 3);
+      });
+
+      if (state === 'ready') {
+        ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(bx, by, bw, bh);
+      }
+    }
+
+    /* ================= Vòng lặp ================= */
+    let last = 0;
+    function loop(t) {
+      const dt = last ? Math.min(0.05, (t - last) / 1000) : 0;
+      last = t;
+      if (!frozen) update(dt);
+      draw(t);
+      requestAnimationFrame(loop);
+    }
+
+    let rsz = 0;
+    window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(layout, 100); });
+    if (window.ResizeObserver) new ResizeObserver(() => { clearTimeout(rsz); rsz = setTimeout(layout, 60); }).observe(area);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { layout(); });
+
+    // giao diện kiểm thử (không ảnh hưởng người chơi)
+    window.__xg = {
+      get state() { return state; }, set state(v) { state = v; },
+      get cur() { return cur; }, set cur(v) { cur = v; },
+      get board() { return board; }, set board(v) { board = v; },
+      get score() { return score; }, get lines() { return lines; }, get level() { return level; },
+      get queue() { return queue; }, get holdT() { return holdT; }, get canHold() { return canHold; },
+      get combo() { return combo; }, get b2b() { return b2b; }, get reported() { return reported; },
+      freeze(v) { frozen = v; }, update, reset, start, spawn, rotate, tryMove, hardDrop, doHold, collide, lock, finish,
+      setLines(n) { lines = n; level = 1 + Math.floor(n / 10); },
+      CELLS, COLS, ROWS, HID, TOT, layout: () => L,
+    };
+
+    reset();
+    layout();
+    requestAnimationFrame(loop);
+    const touchy = matchMedia('(hover: none), (pointer: coarse)').matches || window.innerWidth < 700;
+    GH.overlay(area, `<h2>🧱 Xếp Gạch</h2><p>Xếp khối thạch kín hàng để phá gạch giữa phố đêm.<br>Phá <b>4 hàng</b> một lúc được nhiều điểm nhất!<br>
+      ${touchy ? 'Dùng các nút bên dưới, hoặc vuốt ← → để di chuyển,<br>chạm bàn chơi để xoay, vuốt nhanh xuống để thả.' : '<kbd>←</kbd><kbd>→</kbd> di chuyển · <kbd>↑</kbd> xoay · <kbd>Space</kbd> thả · <kbd>C</kbd> giữ'}</p>`, 'Bắt đầu', start);
+  </script>
+</body>
+</html>

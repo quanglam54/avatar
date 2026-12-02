@@ -52,6 +52,36 @@
       desc: 'Ghép cặp mạt chược: đưa quân lên khay 4 ô, 2 quân giống nhau sẽ biến mất.',
       howto: ['Chỉ chạm được quân không bị quân khác đè lên', 'Quân được chạm bay lên khay 4 ô', '2 quân giống nhau trên khay tự biến mất (+điểm, ăn nhanh được combo)', 'Khay đầy mà không ghép được là thua', 'Trợ giúp mỗi màn: 🔄 Xáo trộn ×2, 🔍 Gợi ý ×3, ↩️ Hoàn tác ×3'],
     },
+    {
+      id: 'birdshot', title: 'Bắn Chim', icon: '🐦', cat: 'arcade', c1: '#38bdf8', c2: '#22c55e', unit: 'điểm',
+      desc: 'Chim bay ngang trời — ngắm và bắn trước khi chúng bay mất!',
+      howto: ['Click / chạm vào chim để bắn', 'Mỗi băng 6 viên, bấm 🔄 hoặc R để nạp đạn', 'Chim nhỏ bay nhanh nhiều điểm, chim vàng thưởng thêm giờ', 'Bắn trượt mất combo · hết giờ là kết thúc'],
+    },
+    {
+      id: 'g2048', title: '2048', icon: '🔢', cat: 'puzzle', c1: '#f59e0b', c2: '#ef4444', unit: 'điểm',
+      desc: 'Gộp các ô cùng số để tạo ra ô 2048.',
+      howto: ['Phím mũi tên / WASD để trượt', 'Điện thoại: vuốt lên/xuống/trái/phải', 'Hai ô cùng số chạm nhau sẽ gộp lại', '↩️ hoàn tác 3 lần mỗi ván', 'Hết nước đi là thua'],
+    },
+    {
+      id: 'batchu', title: 'Bắt Chữ', icon: '🔤', cat: 'brain', c1: '#f97316', c2: '#ec4899', unit: 'điểm',
+      desc: 'Nhìn hình đoán câu thành ngữ, từ ghép tiếng Việt.',
+      howto: ['Nhìn các hình ghép lại, đoán từ / câu', 'Chạm chữ cái bên dưới để điền vào ô', 'Chạm ô đã điền để gỡ chữ', '💡 Gợi ý mở 1 chữ (trừ điểm)', 'Trả lời nhanh được nhiều điểm hơn'],
+    },
+    {
+      id: 'thuthanh', title: 'Vườn Rau Thủ Thành', icon: '🌱', cat: 'arcade', c1: '#22c55e', c2: '#a16207', unit: 'điểm',
+      desc: 'Trồng cây giữ vườn, chặn lũ sâu bọ kéo đến theo từng hàng.',
+      howto: ['Chạm ☀️ nắng rơi xuống để nhặt', 'Chọn cây ở thanh trên rồi chạm ô cỏ để trồng', 'Mỗi hàng có 1 xe cút kít cứu nguy lần cuối', 'Sâu bọ vào tới nhà là thua', 'Qua màn để mở thêm cây mới'],
+    },
+    {
+      id: 'xepgach', title: 'Xếp Gạch', icon: '🧱', cat: 'arcade', c1: '#8b5cf6', c2: '#ec4899', unit: 'điểm',
+      desc: 'Xếp khối kín hàng để phá. Tốc độ tăng theo cấp độ.',
+      howto: ['← → di chuyển, ↑ / X xoay, Z xoay ngược', '↓ rơi nhanh, Space thả thẳng, C giữ khối', 'Điện thoại: dùng các nút bên dưới', 'P để tạm dừng', 'Phá nhiều hàng một lúc được nhiều điểm hơn'],
+    },
+    {
+      id: 'sudoku', title: 'Sudoku', icon: '🧩', cat: 'brain', c1: '#6366f1', c2: '#14b8a6', unit: 'điểm',
+      desc: 'Điền số 1–9 sao cho mỗi hàng, cột, ô 3×3 không trùng số.',
+      howto: ['Chọn ô rồi chọn số', '✏️ Bật ghi chú để ghi số nháp', 'Sai quá 3 lần là thua', '💡 Gợi ý điền đúng 1 ô (trừ điểm)', 'Khó hơn + nhanh hơn = nhiều điểm hơn'],
+    },
   ];
 
   const CATS = { arcade: 'Hành động', puzzle: 'Giải đố', brain: 'Trí nhớ' };

@@ -3135,6 +3135,7 @@
     return true;
   };
   let helperSaid = 0;
+  AV.helperNow = () => setTimeout(helperTick, 300);
   let helperBusy = false;
   function helperTick() {
     if (!AV.helperActive()) return;
@@ -3147,8 +3148,10 @@
     const add = (id, n) => { got[id] = (got[id] || 0) + n; };
     /* chuồng trại: chỉ cho ăn khi chuồng trống — trứng / sữa / len / thịt để chủ (hoặc kẻ trộm 😏) tự thu */
     let noWheat = false;
-    const barn = (st, cfg) => {
+    const auto = !!S.helper.auto; // 🧺 công tắc "tự thu hoạch" (mặc định tắt)
+    const barn = (st, cfg, collect) => {
       if (!st) return;
+      if (auto && st.fedAt && now - st.fedAt >= cfg.time * 1000) { collect(st.took || {}); st.took = null; st.fedAt = 0; addXP(cfg.xp); r.animal++; }
       if (!st.fedAt) { if ((S.inv.wheat || 0) >= cfg.feed) { S.inv.wheat -= cfg.feed; st.fedAt = now; r.feed++; } else noWheat = true; }
     };
     S.coop = S.coop || { fedAt: 0 };
@@ -3159,7 +3162,8 @@
     for (let b = 0; b < DATA.BED_COUNT; b++) {
       if (!S.beds[b]) continue;
       const tiles = S.tiles.slice(b * TPB, b * TPB + TPB);
-      // không thu hoạch: cây chín để chủ tự hái (bạn bè còn sang hái trộm được)
+      // thu hoạch chỉ khi chủ bật "tự thu hoạch" (tắt thì để cây chín cho chủ tự hái — bạn bè còn sang trộm được)
+      if (auto && tiles.some((t) => t.crop && tileState(t).stage === 2)) { const n = tiles.filter((t) => t.crop && tileState(t).stage === 2).length; if (harvestBed(b, got)) r.harvest += n; }
       // diệt sâu (1 chai / luống)
       if (tiles.some((t) => t.crop && tileState(t).pest) && (S.inv.pesticide || 0) > 0) {
         S.inv.pesticide--;
@@ -3186,7 +3190,14 @@
         r.plant++;
       }
     }
-    Object.entries(got).forEach(([c, n]) => addItem(c, n));
+    Object.entries(got).forEach(([c, n]) => { if (!DATA.CROPS[c]) addItem(c, n); }); // nông sản ruộng đã vào túi trong harvestBed
+    // 🌳 hái cây ăn quả
+    if (auto && S.trees) DATA.ORCHARD.forEach((id, i) => {
+      if (!S.trees[i]) return;
+      const st = treeState(i); if (!st.ripe) return;
+      const n = Math.max(1, st.f.yield - (S.trees[i].stolen || 0)) * (typeof EVENTS !== 'undefined' ? EVENTS.mult() : 1);
+      S.trees[i].at = now; S.trees[i].stolen = 0; addItem(id, n); addXP(st.f.xp); r.tree++;
+    });
     const any = Object.values(r).some((v) => v);
     if (!any) return;
     changed();

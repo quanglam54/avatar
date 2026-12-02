@@ -83,6 +83,10 @@
     .card { width: min(760px, 96vw); max-height: 92vh; overflow: auto; border-radius: 24px; padding: 18px; animation: up .2s; }
     .card h2 { margin: 0; font-size: 24px; }
     .card .sub { margin: 4px 0 14px; color: #cbd5e1; font-size: 13.5px; }
+    .wkb { display: grid; gap: 4px; }
+    .wkb > div { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 7px 12px; border-radius: 10px; background: rgba(255, 255, 255, .06); font-size: 13px; }
+    .wkb > div.me { background: rgba(250, 204, 21, .16); }
+    .wkb small { opacity: .7; } .wkb b { color: #fde047; }
     .lbl { font-size: 11.5px; font-weight: 900; letter-spacing: .08em; color: #94a3b8; text-transform: uppercase; margin: 14px 0 8px; }
     .maps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
     .mapc { border: 2px solid var(--line); border-radius: 16px; overflow: hidden; background: rgba(255, 255, 255, .05); padding: 0; text-align: left; position: relative; }
@@ -354,6 +358,11 @@
       choco: [128, 128, (g, W, H) => { for (let r = 0; r < 2; r++) for (let k = 0; k < 2; k++) { const x = k * 64, y = r * 64; g.fillStyle = '#4a2a18'; g.fillRect(x, y, 64, 64); g.fillStyle = '#6b3e24'; g.fillRect(x + 4, y + 4, 56, 56); g.fillStyle = '#7d4a2c'; g.fillRect(x + 8, y + 8, 46, 46); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(x + 8, y + 8, 46, 6); } }],
       mint: [128, 128, (g, W, H, R) => { g.fillStyle = '#9fe3c9'; g.fillRect(0, 0, W, H); for (let i = 0; i < 40; i++) { const x = R() * W, y = R() * H, a = R() * 3; g.fillStyle = pickR(['#ff5c8a', '#fde047', '#60a5fa', '#fff', '#a78bfa'], R); wrapDraw(W, H, (p, q) => { g.save(); g.translate(p, q); g.rotate(a); g.fillRect(-5, -1.5, 10, 3); g.restore(); }, x, y, 8); } }],
       pink: [128, 128, (g, W, H) => { g.fillStyle = '#ffb3d1'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(k * 32 + (r % 2) * 16 + 8, r * 32 + 16, 5, 0, 7); g.fill(); } }],
+      asphalt: [128, 128, (g, W, H, R) => { g.fillStyle = '#3b3d42'; g.fillRect(0, 0, W, H); for (let i = 0; i < 500; i++) { g.fillStyle = R() < 0.5 ? 'rgba(0,0,0,.25)' : 'rgba(255,255,255,.08)'; g.fillRect(R() * W, R() * H, 2, 2); } g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(0, 60, 40, 8); g.fillRect(64, 60, 40, 8); }],
+      neon: [128, 128, (g, W, H, R) => { g.fillStyle = '#1e1b2e'; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(255,255,255,.05)'; for (let y = 0; y < H; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); } [['#ff3d9a', 20], ['#22d3ee', 70], ['#facc15', 108]].forEach(([c, y]) => { g.fillStyle = c; g.fillRect(0, y, W, 4); g.fillStyle = c + '44'; g.fillRect(0, y - 3, W, 10); }); }],
+      shoji: [128, 128, (g, W, H) => { g.fillStyle = '#f4ecd6'; g.fillRect(0, 0, W, H); g.fillStyle = '#7a5130'; for (let x = 0; x <= W; x += 32) g.fillRect(x - 2, 0, 4, H); for (let y = 0; y <= H; y += 42) g.fillRect(0, y - 2, W, 4); }],
+      tatami: [128, 128, (g, W, H, R) => { g.fillStyle = '#b7b36a'; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(90,90,40,.25)'; g.lineWidth = 1; for (let y = 0; y < H; y += 3) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); } g.fillStyle = '#2f4a2a'; g.fillRect(0, 0, W, 6); g.fillRect(0, 64, W, 6); g.fillRect(0, 0, 6, 64); g.fillRect(64, 64, 6, 64); }],
+      redlac: [128, 128, (g, W, H, R) => { g.fillStyle = '#b91c1c'; g.fillRect(0, 0, W, H); for (let i = 0; i < 120; i++) { g.fillStyle = R() < 0.5 ? 'rgba(0,0,0,.12)' : 'rgba(255,200,180,.08)'; g.fillRect(R() * W, R() * H, 3, 1); } g.fillStyle = '#7f1d1d'; g.fillRect(0, 0, 10, H); g.fillRect(64, 0, 10, H); g.fillStyle = '#facc15'; g.fillRect(0, 118, W, 4); }],
     };
 
     function pickR(a, R) { return a[Math.floor(R() * a.length)]; }
@@ -492,6 +501,12 @@
       gumdrop: { w: 0.95, d: 0.95, col: '#22c55e', b: (o) => { const g = G(); g.add(mesh(new THREE.SphereGeometry(0.5, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2), C(o.col || '#22c55e'), 0, 0, 0)); return g; } },
       donut: { w: 1.05, d: 1.05, col: '#d97706', b: () => { const g = G(); const t1 = mesh(new THREE.TorusGeometry(0.36, 0.18, 14, 28), C('#d97706'), 0, 0.18, 0); t1.rotation.x = Math.PI / 2; const t2 = mesh(new THREE.TorusGeometry(0.36, 0.15, 12, 28), C('#f472b6'), 0, 0.24, 0); t2.rotation.x = Math.PI / 2; t2.scale.z = 0.7; g.add(t1, t2); return g; } },
       bench: { w: 1.6, d: 0.5, col: '#a16d3b', b: () => { const g = G(); g.add(box(1.6, 0.07, 0.45, C('#a16d3b'), 0, 0.45, 0), box(1.6, 0.35, 0.06, C('#a16d3b'), 0, 0.75, -0.2)); [[-0.7], [0.7]].forEach(([x]) => g.add(box(0.06, 0.45, 0.4, C('#6b4220'), x, 0.22, 0))); return g; } },
+      vending: { w: 0.9, d: 0.75, col: '#dc2626', b: (o) => { const c = o.col || '#dc2626', g = G(); g.add(box(0.9, 1.85, 0.75, C(c), 0, 0.93, 0), box(0.7, 1.0, 0.02, matGlow('#e0f2fe'), 0, 1.15, 0.38), box(0.6, 0.12, 0.02, C('#111827'), 0, 0.35, 0.38)); for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) g.add(box(0.1, 0.2, 0.03, C(['#f59e0b', '#22c55e', '#3b82f6', '#ef4444'][(r + k) % 4]), -0.24 + k * 0.16, 0.8 + r * 0.32, 0.4)); return g; } },
+      stall: { w: 2.2, d: 0.9, col: '#a16d3b', b: (o) => { const g = G(); g.add(box(2.2, 0.95, 0.85, C('#a16d3b'), 0, 0.48, 0), box(2.3, 0.05, 0.95, C('#6b4220'), 0, 0.97, 0), cyl(0.04, 0.04, 2.1, C('#6b4220'), -1.05, 1.05, -0.35), cyl(0.04, 0.04, 2.1, C('#6b4220'), 1.05, 1.05, -0.35), box(2.3, 0.08, 1.1, C('#7c2d12'), 0, 2.1, 0.05)); const n = mesh(new THREE.PlaneGeometry(2.1, 0.55), canvasMat(256, 66, (q) => { q.fillStyle = o.bg || '#1e3a8a'; q.fillRect(0, 0, 256, 66); q.fillStyle = '#fff'; for (let k = 1; k < 5; k++) q.fillRect(k * 51, 0, 3, 66); q.font = '900 30px sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(o.t || 'たこ焼き', 128, 34); }), 0, 1.78, 0.6); g.add(n); [-0.6, 0, 0.6].forEach((x) => g.add(sph(0.1, C('#c2410c'), x, 1.06, 0.1))); return g; } },
+      torii: { w: 0.05, d: 0.05, col: '#dc2626', b: () => { const g = G(), r = C('#dc2626'), k = C('#111827'); g.add(cyl(0.12, 0.14, 2.6, r, -1.1, 1.3, 0), cyl(0.12, 0.14, 2.6, r, 1.1, 1.3, 0), box(3.0, 0.16, 0.26, k, 0, 2.72, 0), box(2.6, 0.14, 0.18, r, 0, 2.4, 0), box(0.14, 0.32, 0.16, r, 0, 2.56, 0)); return g; } },
+      kotatsu: { w: 1.2, d: 1.2, col: '#ea580c', b: () => { const g = G(); g.add(box(1.25, 0.32, 1.25, C('#ea580c'), 0, 0.16, 0), box(1.1, 0.05, 1.1, C('#8b5a2b'), 0, 0.36, 0), sph(0.08, C('#f97316'), 0.2, 0.43, 0.1), sph(0.08, C('#f97316'), 0.3, 0.43, -0.05)); [[-0.85, 0], [0.85, 0]].forEach(([x, z]) => g.add(box(0.45, 0.08, 0.5, C('#9f1239'), x, 0.04, z))); return g; } },
+      lantern: { w: 0.4, d: 0.4, col: '#9ca3af', b: () => { const g = G(), s = C('#9ca3af'); g.add(box(0.5, 0.12, 0.5, s, 0, 0.06, 0), cyl(0.08, 0.1, 0.9, s, 0, 0.55, 0), box(0.42, 0.34, 0.42, matGlow('#fde68a'), 0, 1.15, 0), mesh(new THREE.ConeGeometry(0.42, 0.28, 4), s, 0, 1.46, 0)); return g; } },
+      chochin: { w: 0.4, d: 0.4, col: '#ef4444', b: (o) => { const g = G(), l = sph(0.26, matGlow(o.col || '#ef4444'), 0, 1.75, 0); l.scale.y = 1.35; g.add(cyl(0.025, 0.025, 1.5, C('#3f3f46'), 0, 0.75, 0), l, cyl(0.14, 0.14, 0.06, C('#111827'), 0, 2.13, 0), cyl(0.14, 0.14, 0.06, C('#111827'), 0, 1.38, 0)); return g; } },
     };
 
     /* trang trí trên tường (vẽ bằng code rồi dán lên mặt tường) */
@@ -509,7 +524,7 @@
       return G();
     }
 
-    /* ================= 6 bản đồ (đơn vị mét) ================= */
+    /* ================= 7 bản đồ (đơn vị mét) ================= */
     // phòng: [tên, x, z, rộng, sâu, sàn, tường, trần?] · cửa: [x, z, rộng, sâu] · trang trí: [loại, phòng, cạnh n|s|w|e, vị trí dọc tường, độ cao tâm, rộng, cao, tuỳ chọn]
     const MAPS = {
       mansion: {
@@ -580,6 +595,21 @@
           ['bed', 2.2, 8.6], ['wardrobe', 6.5, 7.4, -Math.PI / 2], ['plant', 0.5, 11.5],
           ['table', 9, 7.8], ['table', 13, 11], ['table', 8.8, 11], ['plant', 13.7, 6.7],
           ['penguin', 16, 10.4], ['penguin', 19.6, 8.4, -1], ['penguin', 20.6, 11.3], ['penguin', 17, 11.4, 3]],
+      },
+      osaka: {
+        name: 'Phố Osaka', icon: '🏮', desc: 'Phố đèn neon về đêm, quán ramen, phòng chiếu tatami, đền đỏ', ceil: '#1e1b2e', base: '#111827', amb: 0.62,
+        rooms: [['Phố đi bộ', 0, 0, 21.2, 5.6, 'asphalt', 'neon'], ['Quán ramen', 0, 5.8, 7, 6, 'wood', 'shoji'], ['Phòng tatami', 7.2, 5.8, 6.9, 6, 'tatami', 'shoji'], ['Đền nhỏ', 14.3, 5.8, 6.9, 6, 'dirt', 'redlac']],
+        doors: [[2.8, 5.5, 1.2, 0.5], [10.0, 5.5, 1.4, 0.5], [17.2, 5.5, 1.2, 0.5], [6.9, 8.2, 0.5, 1.3], [14.0, 8.6, 0.5, 1.3]],
+        cage: [10.6, 2.8],
+        decor: [['sign', 0, 'n', 3.5, 2.3, 2.6, 0.7, { t: 'ラーメン RAMEN', bg: '#0b0b17', fg: '#ff3d9a' }], ['sign', 0, 'n', 10.6, 2.4, 2.4, 0.8, { t: '大阪 OSAKA', bg: '#0b0b17', fg: '#22d3ee' }], ['sign', 0, 'n', 17.6, 2.3, 2.8, 0.7, { t: 'たこ焼き TAKOYAKI', bg: '#0b0b17', fg: '#facc15' }],
+          ['poster', 0, 'n', 7.2, 1.4, 0.9, 1.2, { t: 'GAME\nCENTER', bg: '#7c3aed' }], ['poster', 0, 'n', 14, 1.4, 0.9, 1.2, { t: 'KARA\nOKE', bg: '#db2777' }],
+          ['sign', 1, 'n', 3.5, 2.5, 2.2, 0.5, { t: '🍜 ラーメン', bg: '#7f1d1d', fg: '#fde68a' }], ['shelf', 1, 'n', 5.6, 1.5, 1.6, 0.8], ['frame', 2, 'n', 3.4, 1.7, 1.4, 0.9, { c1: '#fecaca', c2: '#f8fafc' }], ['sign', 3, 'n', 3.4, 2.5, 2.0, 0.55, { t: '⛩ 神社', bg: '#111827', fg: '#facc15' }]],
+        props: [['vending', 0.6, 1.6, Math.PI / 2], ['vending', 0.6, 2.6, Math.PI / 2, { col: '#2563eb' }], ['stall', 4.6, 0.6, 0, { t: 'ラーメン', bg: '#7f1d1d' }], ['stall', 16.6, 0.6, 0, { t: 'たこ焼き', bg: '#1e3a8a' }],
+          ['chochin', 2.2, 4.6], ['chochin', 6.6, 4.6, 0, { col: '#f97316' }], ['chochin', 13.8, 4.6], ['chochin', 19.4, 4.6, 0, { col: '#f97316' }], ['vending', 20.6, 2.4, -Math.PI / 2, { col: '#16a34a' }],
+          ['bench', 8.2, 4.8, Math.PI], ['bench', 12.8, 4.8, Math.PI], ['plant', 9.2, 0.4], ['plant', 12, 0.4], ['barrel', 20.6, 0.5, 0, { col: '#7c2d12' }], ['crate', 1.2, 5.0, 0, { col: '#a16d3b' }],
+          ['counter', 3.5, 6.4], ['table', 2, 9.8], ['table', 5.2, 9.8], ['chairs', 0.5, 11.3], ['plant', 6.5, 11.3], ['barrel', 6.4, 6.4, 0, { col: '#7c2d12' }],
+          ['kotatsu', 10.6, 8.9], ['wardrobe', 13.4, 7.0, -Math.PI / 2, { }], ['plant', 7.7, 11.3], ['chochin', 13.6, 11.2, 0, { col: '#fde68a' }], ['crate', 8, 6.5, 0, { col: '#b45309' }],
+          ['torii', 17.8, 9.4], ['lantern', 15.2, 7.0], ['lantern', 20.4, 7.0], ['lantern', 15.2, 11.2], ['lantern', 20.4, 11.2], ['plant', 17.8, 11.4], ['barrel', 20.5, 9.2, 0, { col: '#b91c1c' }]],
       },
       candy: {
         name: 'Xứ Kẹo', icon: '🍭', desc: 'Tường sọc kẹo, sàn sô-cô-la, kẹo mút khổng lồ', ceil: '#fde2f0', base: '#7c2d4a', amb: 0.68,
@@ -897,9 +927,27 @@
     if (!EMBED && 'BroadcastChannel' in window) { bc = new BroadcastChannel('takehoa3d-test'); bc.onmessage = (e) => recv(e.data); }
     addEventListener('message', (e) => { const m = e.data || {}; if (m.type === 'hide-in' && m.d) recv(m.d); });
 
-    const everyone = () => [me, ...bots, ...peers.values()];
-    const findE = (u) => (u === ME ? me : bots.find((b) => b.u === u) || peers.get(u));
-    const nameOf = (u) => { const e = findE(u); return e ? e.n : (R.names && R.names[u]) || 'Ai đó'; };
+    const dolls = []; // chế độ Đôi: hình nhân đã tô đứng lại chỗ trốn (u = 'doll:' + chủ)
+    const everyone = () => [me, ...bots, ...peers.values(), ...dolls];
+    const findE = (u) => (u === ME ? me : bots.find((b) => b.u === u) || peers.get(u) || dolls.find((d) => d.u === u));
+    const nameOf = (u) => { if (String(u).startsWith('doll:')) return `hình nhân của ${nameOf(u.slice(5))}`; const e = findE(u); return e ? e.n : (R.names && R.names[u]) || 'Ai đó'; };
+    const isDouble = () => R.mode === 'double';
+    function clearDolls(owner) { for (let i = dolls.length - 1; i >= 0; i--) { const d = dolls[i]; if (!owner || d.owner === owner || d.owner.startsWith(`bot:${owner}:`)) { dropBody(d); dolls.splice(i, 1); } } }
+    /** hết giờ trốn ở chế độ Đôi: thân đã tô ở lại làm hình nhân, người chơi thành người tìm */
+    function makeDoll(e) {
+      const d = Object.assign(mkEnt('doll:' + e.u, '🪆 ' + e.n), { owner: e.u, doll: true, r: 'h', x: e.x, y: e.y || 0, z: e.z, rx: e.rx, ry: e.ry || 0, rz: e.rz, h: e.h, rh: e.rh, o: e.o, stick: e.stick, qa: e.qa ? e.qa.slice() : null, rq: e.rq ? e.rq.clone() : null, parts: e.parts, partsSeeker: e.parts ? false : null });
+      if (e.m) dropBody(e);
+      e.parts = null; e.partsSeeker = null; e.stick = null; e.qa = null; e.rq = null; e.y = 0; e.ry = 0; e.o = 0; e.mv = false; e.r = 's';
+      dolls.push(d); return d;
+    }
+    const dollState = (d) => ({ k: 'dl', u: d.u, x: +d.x.toFixed(2), y: +(d.y || 0).toFixed(2), z: +d.z.toFixed(2), h: +d.h.toFixed(2), o: d.o, q: d.qa ? d.qa.map((v) => +v.toFixed(3)) : 0 });
+    function onDoll(m) {
+      if (!isDouble() || R.ph !== 'seek' || !String(m.u).startsWith('doll:') || R.caught[m.u]) return;
+      let d = dolls.find((x) => x.u === m.u);
+      if (!d) { d = Object.assign(mkEnt(m.u, '🪆 ' + nameOf(m.u.slice(5))), { owner: m.u.slice(5), doll: true, r: 'h' }); dolls.push(d); }
+      d.x = d.rx = num(m.x); d.y = d.ry = clamp(num(m.y), 0, WH); d.z = d.rz = num(m.z); d.h = d.rh = num(m.h); d.o = [0, 1, 2, 3, 4].includes(m.o) ? m.o : 0;
+      d.qa = Array.isArray(m.q) && m.q.length === 4 && m.q.every((v) => Number.isFinite(+v)) ? m.q.map(Number) : null; d.rq = d.qa ? new THREE.Quaternion(...d.qa) : null;
+    }
     const humans = () => [me, ...[...peers.values()].filter((p) => !p.bot)];
     const hostId = () => humans().map((p) => p.u).sort()[0];
     const isHost = () => hostId() === ME;
@@ -918,18 +966,21 @@
         p.vt = MAPS[m.vt] ? m.vt : null; p.seen = Date.now();
         if (R.caught[p.u] && R.ph !== 'lobby' && R.mode !== 'infect') p.r = 'g';
       } else if (m.k === 'pt') onPaint(m);
+      else if (m.k === 'dl') onDoll(m);
       else if (m.k === 'rd') { if (m.no < R.no) return; applyRound(m); }
       else if (m.k === 'sh') onShot(m);
       else if (m.k === 'hit') onHit(m);
       else if (m.k === 'tw') onTaunt(m);
-      else if (m.k === 'bye') { const p = peers.get(m.u); if (p) dropBody(p); peers.delete(m.u); [...peers.keys()].forEach((u) => { if (u.startsWith(`bot:${m.u}:`)) { dropBody(peers.get(u)); peers.delete(u); } }); }
+      else if (m.k === 'bye') { const p = peers.get(m.u); if (p) dropBody(p); peers.delete(m.u); [...peers.keys()].forEach((u) => { if (u.startsWith(`bot:${m.u}:`)) { dropBody(peers.get(u)); peers.delete(u); } }); clearDolls(m.u); }
     }
     /** gửi ảnh sơn (6 bộ phận, ảnh nhỏ) cho mọi người */
     const snapC = document.createElement('canvas'); snapC.width = snapC.height = 96; const snapG = snapC.getContext('2d');
     function paintMsg(e) { return { k: 'pt', u: e.u, parts: e.parts.map((p) => { snapG.drawImage(p.c, 0, 0, 96, 96); return snapC.toDataURL('image/jpeg', 0.72); }) }; }
     function sendPaint() { if (!me.parts || me.r !== 'h') return; net(paintMsg(me)); paintDirty = false; }
     function onPaint(m) {
-      const e = findE(m.u); if (!e || !Array.isArray(m.parts)) return;
+      let e = findE(m.u);
+      if (isDouble() && R.ph !== 'hide' && !String(m.u).startsWith('doll:')) e = dolls.find((d) => d.owner === m.u); // ảnh sơn đến trễ → dán lên hình nhân
+      if (!e || !Array.isArray(m.parts)) return;
       if (!e.parts || e.partsSeeker) { if (e.m) dropBody(e); e.parts = makeParts(false); e.partsSeeker = false; }
       m.parts.slice(0, 6).forEach((src, i) => {
         if (typeof src !== 'string' || !src.startsWith('data:image/') || src.length > 60000) return;
@@ -945,7 +996,7 @@
       R.ph = d.ph; R.end = Date.now() + num(d.left); R.dur = num(d.dur) || num(d.left) || 1; R.no = num(d.no); R.roles = d.roles || {}; R.win = d.win || null;
       R.bots = d.bots !== false; R.auto = d.auto ? Date.now() + num(d.auto) : 0;
       if (MAPS[d.mp]) R.map = d.mp;
-      R.mode = d.mode === 'infect' ? 'infect' : 'classic';
+      R.mode = ['infect', 'double'].includes(d.mode) ? d.mode : 'classic';
       if (d.catches) R.catches = Object.assign({}, d.catches);
       if (d.names) R.names = d.names;
       Object.entries(R.roles).forEach(([u, r]) => { if (r === 'g') R.caught[u] = 1; });
@@ -961,13 +1012,13 @@
     }
     function onRoundStart() {
       setMap(R.map);
-      R.caught = {}; R.catches = {}; taunts = 0;
+      R.caught = {}; R.catches = {}; taunts = 0; clearDolls();
       syncRole(); myRoundRole = me.r;
       ammo = AMMO; cd = 0; me.o = 0; exitPaint(false); closeTools(); me.stick = null; me.qa = null; me.rq = null; me.y = 0;
       dropBody(me); me.parts = null; ensureBody(me); undoStack.length = 0;
       peers.forEach((p) => { if (p.parts) { p.parts = null; if (p.m) dropBody(p); } });
       $('ovLobby').classList.remove('show'); $('ovEnd').classList.remove('show');
-      if (me.r === 'h') { const s = freeSpot(); me.x = me.rx = s.x; me.z = me.rz = s.z; toast(`🫥 Bạn là NGƯỜI TRỐN ở ${MAP.icon} ${MAP.name}! Tìm chỗ sát tường, bấm 🎨 Tô màu — ${HIDE_MS / 1000} giây!`, 5000); }
+      if (me.r === 'h') { const s = freeSpot(); me.x = me.rx = s.x; me.z = me.rz = s.z; toast(isDouble() ? `👯 CHẾ ĐỘ ĐÔI ở ${MAP.icon} ${MAP.name}: tô người thật khéo — hết ${HIDE_MS / 1000} giây thân bạn ở lại làm hình nhân, còn bạn cầm súng đi săn hình nhân của người khác!` : `🫥 Bạn là NGƯỜI TRỐN ở ${MAP.icon} ${MAP.name}! Tìm chỗ sát tường, bấm 🎨 Tô màu — ${HIDE_MS / 1000} giây!`, 5500); }
       else if (me.r === 's') { me.x = me.rx = MAP.cage.x; me.z = me.rz = MAP.cage.z; toast('🔫 Bạn là NGƯỜI TÌM! Đang bịt mắt…', 4000); }
       else { placeInLobby(me); toast('👀 Ván đang chơi — bạn bay xem, ván sau sẽ được vào', 3500); }
       me.h = me.r === 's' ? 0 : Math.random() * 6.28; CAM.yaw = me.h + Math.PI; CAM.pitch = 0.3; CAM.dist = 2.7;
@@ -976,6 +1027,16 @@
     }
     function onSeek() {
       sfx.whistle();
+      if (isDouble()) {
+        const wasH = me.r === 'h' && R.roles['doll:' + ME] === 'h';
+        if (wasH) { exitPaint(true); closeTools(); }
+        clearDolls();
+        [me, ...bots, ...peers.values()].forEach((e) => { if (R.roles['doll:' + e.u] === 'h') makeDoll(e); });
+        if (wasH) { me.x = me.rx = MAP.cage.x; me.z = me.rz = MAP.cage.z; me.h = 0; ammo = AMMO; cd = 0; CAM.yaw = Math.PI; toast('👯 Hình nhân của bạn đã đứng lại chỗ trốn. Giờ cầm súng đi săn hình nhân của người khác!', 4500); }
+        bots.forEach((b) => { if (R.roles['doll:' + b.u]) { b.x = b.rx = MAP.cage.x + (Math.random() - 0.5); b.z = b.rz = MAP.cage.z + (Math.random() - 0.5); b.goal = null; b.settled = false; b.paintT = 0; b.cd = 2 + Math.random() * 2; } });
+        dolls.filter((d) => d.owner === ME || bots.some((b) => b.u === d.owner)).forEach((d) => { net(dollState(d)); if (d.parts) net(paintMsg(d)); });
+        return;
+      }
       if (me.r === 's') toast('🔫 Đi tìm thôi! Chạm / bấm vào chỗ khả nghi để bắn', 3500);
       if (me.r === 'h') { exitPaint(true); sendPaint(); toast('😱 Người tìm xuất phát! Đứng im — cử động là lộ đó…', 3000); }
     }
@@ -983,18 +1044,19 @@
       const win = R.win, mine = myRoundRole;
       if (rewarded !== R.no && (mine === 'h' || mine === 's')) {
         rewarded = R.no;
-        let coins = mine === 'h' ? (R.caught[ME] ? 10 : 50) + taunts * 5 + (R.catches[ME] || 0) * 15 : (R.catches[ME] || 0) * 15 + (win === 's' ? 20 : 5);
+        const top = Math.max(0, ...Object.values(R.catches || {}));
+        let coins = isDouble() ? (R.catches[ME] || 0) * 15 + (top && R.catches[ME] === top ? 30 : 0) + (R.caught['doll:' + ME] ? 0 : 20) : mine === 'h' ? (R.caught[ME] ? 10 : 50) + taunts * 5 + (R.catches[ME] || 0) * 15 : (R.catches[ME] || 0) * 15 + (win === 's' ? 20 : 5);
         coins = Math.min(100, coins);
         try { if (EMBED) parent.postMessage({ type: 'hide-reward', sid: SID, coins, role: mine, win: (win === 's') === (mine === 's'), catches: R.catches[ME] || 0 }, '*'); } catch (e) { /* bỏ qua */ }
         R.myCoins = coins;
       }
       exitPaint(false); closeTools();
-      if (mine && (win === 's') === (mine === 's')) sfx.win();
+      if (isDouble() ? (R.catches[ME] && R.catches[ME] === Math.max(...Object.values(R.catches))) : mine && (win === 's') === (mine === 's')) sfx.win();
       showEnd();
     }
     function onLobby() {
       R.caught = {}; myRoundRole = null; me.o = 0; me.stick = null; me.qa = null; me.rq = null; me.y = 0;
-      bots.forEach(dropBody); bots.length = 0;
+      bots.forEach(dropBody); bots.length = 0; clearDolls();
       [...peers.values()].forEach((p) => { if (p.bot) { dropBody(p); peers.delete(p.u); } else if (p.parts) { p.parts = null; dropBody(p); } });
       me.parts = null; dropBody(me);
       $('ovEnd').classList.remove('show'); closeTools(); showLobby();
@@ -1009,7 +1071,7 @@
       const votes = {}; hs.forEach((p) => { if (p.vt) votes[p.vt] = (votes[p.vt] || 0) + 1; });
       const top = Math.max(0, ...Object.values(votes));
       const map = top ? pick(Object.keys(votes).filter((k) => votes[k] === top)) : pick(MAP_IDS);
-      const ns = Math.max(1, Math.round(list.length / 4.5));
+      const ns = R.mode === 'double' ? 0 : Math.max(1, Math.round(list.length / 4.5));
       const order = [...shuffle(list.filter((x) => x.pf === 's')), ...shuffle(list.filter((x) => x.pf === 'any' && !x.bot)), ...shuffle(list.filter((x) => x.pf === 'any' && x.bot)), ...shuffle(list.filter((x) => x.pf === 'h'))];
       const roles = {}; order.forEach((x, i) => { roles[x.u] = i < ns ? 's' : 'h'; });
       R.pendingBots = list.filter((x) => x.bot).map((x, i) => ({ u: x.u, r: roles[x.u], n: BOT_NAMES[i % BOT_NAMES.length] }));
@@ -1026,15 +1088,16 @@
     }
     function hostTick() {
       const now = Date.now();
-      for (const [u, p] of peers) if (now - p.seen > 7000) { dropBody(p); peers.delete(u); if (R.roles[u] && R.ph !== 'lobby' && !u.startsWith(`bot:${ME}:`)) delete R.roles[u]; }
+      for (const [u, p] of peers) if (now - p.seen > 7000) { dropBody(p); peers.delete(u); if (R.roles[u] && R.ph !== 'lobby' && !u.startsWith(`bot:${ME}:`)) { delete R.roles[u]; delete R.roles['doll:' + u]; clearDolls(u); } }
       if (R.ph === 'lobby') {
         if (humans().length >= 2) { if (!R.auto) { R.auto = now + AUTO_MS; net(roundMsg()); } if (now >= R.auto) { R.auto = 0; startRound(); return; } }
         else if (R.auto) { R.auto = 0; net(roundMsg()); }
-      } else if (R.ph === 'hide') { if (now >= R.end) { hostSet('seek', SEEK_MS); return; } }
+      } else if (R.ph === 'hide') { if (now >= R.end) { const roles = Object.assign({}, R.roles); if (isDouble()) Object.keys(R.roles).forEach((u) => { if (R.roles[u] === 'h') { roles[u] = 's'; roles['doll:' + u] = 'h'; } }); hostSet('seek', SEEK_MS, { roles }); return; } }
       else if (R.ph === 'seek') {
         const hiders = Object.values(R.roles).filter((r) => r === 'h').length, seekers = Object.values(R.roles).filter((r) => r === 's').length;
-        if (!hiders) { hostSet('end', END_MS, { win: 's' }); return; }
-        if (!seekers || now >= R.end) { hostSet('end', END_MS, { win: 'h' }); return; }
+        if (isDouble()) { if (!hiders || now >= R.end) { hostSet('end', END_MS, { win: 'd' }); return; } }
+        else if (!hiders) { hostSet('end', END_MS, { win: 's' }); return; }
+        else if (!seekers || now >= R.end) { hostSet('end', END_MS, { win: 'h' }); return; }
       } else if (R.ph === 'end') { if (now >= R.end) { hostSet('lobby', 0, { roles: {}, win: null }); return; } }
       if (now - lastRd > 1000) { lastRd = now; net(roundMsg()); }
     }
@@ -1068,7 +1131,7 @@
       if (Math.hypot(s.e[0] - me.x, s.e[2] - me.z) < 14) sfx.pew();
       if (R.ph !== 'seek') return;
       const test = (e) => { if (e.r === 'h' && !R.caught[e.u] && bodyHitByRay(e, s.o, s.d)) { const h = { k: 'hit', u: e.u, by: s.u }; net(h); onHit(h); } };
-      setTimeout(() => { test(me); bots.forEach(test); }, 140);
+      setTimeout(() => { test(me); bots.forEach(test); dolls.forEach((d) => { if (d.owner !== s.u && (d.owner === ME || bots.some((b) => b.u === d.owner))) test(d); }); }, 140);
     }
     function onHit(h) {
       if (R.caught[h.u]) return;
@@ -1081,7 +1144,9 @@
         if (me.stick) unstick(me);
         me.r = infect ? 's' : 'g'; exitPaint(false); closeTools(); me.parts = null; dropBody(me);
         if (infect) { ammo = AMMO; toast('🦠 Bạn bị bắt — giờ bạn thành NGƯỜI TÌM!', 4500); } else toast('💦 Bạn bị bắt rồi! Giờ bạn bay xem tiếp nhé', 4000);
-      } else toast(`💦 ${nameOf(h.by)} bắt được ${nameOf(h.u)}!`);
+      } else if (h.u === 'doll:' + ME) toast(`💦 ${nameOf(h.by)} bắn trúng hình nhân của bạn!`, 3500);
+      else toast(h.by === ME ? `🎯 Trúng ${nameOf(h.u)}! (+15 xu)` : `💦 ${nameOf(h.by)} bắt được ${nameOf(h.u)}!`);
+      if (String(h.u).startsWith('doll:')) { const i = dolls.findIndex((d) => d.u === h.u); if (i >= 0) { dropBody(dolls[i]); dolls.splice(i, 1); } }
       sfx.caught();
       if (isHost()) net(roundMsg());
       ui();
@@ -1224,9 +1289,9 @@
         if (!b.goal) b.goal = freeSpot(0);
         if (b.cd <= 0) {
           b.cd = 1 + Math.random() * 1.2;
-          for (const t of everyone().filter((e) => e.r === 'h' && !R.caught[e.u] && e.m && Math.hypot(e.x - b.x, e.z - b.z) < 9)) {
+          for (const t of everyone().filter((e) => e.r === 'h' && !R.caught[e.u] && e.m && e.owner !== b.u && Math.hypot(e.x - b.x, e.z - b.z) < 9)) {
             const c = t === me ? camo : camoScore(t);
-            const ch = 0.02 + 0.7 * Math.pow(1 - c, 2) + (t.mv ? 0.5 : 0);
+            const ch = (0.02 + 0.7 * Math.pow(1 - c, 2) + (t.mv ? 0.5 : 0)) * (isDouble() ? 0.45 : 1);
             if (Math.random() < ch) { botShoot(b, t.rq ? [t.cx + (Math.random() - 0.5) * 0.15, t.cy, t.cz + (Math.random() - 0.5) * 0.15] : [t.x + (Math.random() - 0.5) * 0.18, (t.o === 2 ? 0.2 : t.o === 1 ? 0.45 : 1.15) * BODY, t.z + (Math.random() - 0.5) * 0.18]); return; }
           }
           if (Math.random() < 0.1) { const a = Math.random() * 6.28; botShoot(b, [b.x + Math.cos(a) * 4, 1, b.z + Math.sin(a) * 4]); }
@@ -1518,7 +1583,7 @@
       const seen = new Set();
       everyone().forEach((e) => {
         const ghost = e.r === 'g' || e.r === 'w';
-        let show = e.m && e.m.root.visible && !(e.r === 'h' && e !== me && view === 's') && !(ghost && !['g', 'w', 'l'].includes(view)) && !(e === me && paintMode);
+        let show = e.m && e.m.root.visible && !(e.r === 'h' && e !== me && (view === 's' || isDouble()) && e.owner !== ME) && !(ghost && !['g', 'w', 'l'].includes(view)) && !(e === me && paintMode);
         if (!show) return;
         if (e.rq) _v.set(e.cx, e.cy + 0.55, e.cz).project(camera); else _v.set(e.rx, (e.r === 'h' && e.o === 2 ? 0.6 : e.r === 'h' && e.o === 1 ? 1.0 : 2.05) * BODY, e.rz).project(camera);
         if (_v.z > 1 || Math.abs(_v.x) > 1.1 || Math.abs(_v.y) > 1.1) return;
@@ -1546,7 +1611,7 @@
       MAP.doors.forEach((d) => { mg.fillStyle = 'rgba(255,255,255,.22)'; mg.fillRect(ox + d.x * s, oy + d.z * s, d.w * s, d.d * s); });
       const dot = (e, c, r) => { mg.fillStyle = c; mg.beginPath(); mg.arc(ox + e.rx * s, oy + e.rz * s, r, 0, 7); mg.fill(); };
       const seeAll = ['g', 'w', 'l'].includes(me.r);
-      everyone().forEach((e) => { if (e === me) return; if (e.r === 's') dot(e, '#fb923c', 2.5); else if (seeAll || (me.r === 'h' && e.r === 'h')) dot(e, '#a78bfa', 2.2); });
+      everyone().forEach((e) => { if (e === me) return; if (e.r === 's') dot(e, '#fb923c', 2.5); else if (seeAll || (me.r === 'h' && e.r === 'h' && !isDouble())) dot(e, '#a78bfa', 2.2); });
       dot(me, '#fde047', 3.5);
       mg.strokeStyle = '#fde047'; mg.lineWidth = 1.5; mg.beginPath(); mg.moveTo(ox + me.rx * s, oy + me.rz * s); mg.lineTo(ox + (me.rx - Math.sin(CAM.yaw) * 2) * s, oy + (me.rz - Math.cos(CAM.yaw) * 2) * s); mg.stroke();
     }
@@ -1562,7 +1627,7 @@
       $('cTime').textContent = R.ph === 'lobby' ? (R.auto ? `${Math.ceil((R.auto - Date.now()) / 1000)}s` : '--:--') : `${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')}`;
       $('cBar').style.width = R.ph === 'lobby' ? '0%' : `${(left / Math.max(1, R.dur)) * 100}%`;
       const alive = Object.values(R.roles).filter((r) => r === 'h').length, sk = Object.values(R.roles).filter((r) => r === 's').length;
-      $('cCnt').textContent = R.ph === 'lobby' ? `👥 ${humans().length}` : `🫥 ${alive} · 🔫 ${sk}`;
+      $('cCnt').textContent = R.ph === 'lobby' ? `👥 ${humans().length}` : (isDouble() && R.ph === 'seek' ? `🪆 ${alive} · 🔫 ${sk}` : `🫥 ${alive} · 🔫 ${sk}`);
       const rl = RL[me.r] || RL.l;
       $('rIc').textContent = rl[0]; $('rName').textContent = rl[1] + (ROOM ? ` · 🔒 ${ROOM}` : ''); $('rSub').textContent = R.ph === 'lobby' ? rl[2] : `${MAP.icon} ${MAP.name} · ${rl[2]}`;
       const hid = me.r === 'h' && (R.ph === 'hide' || R.ph === 'seek');
@@ -1618,7 +1683,7 @@
       net({ k: 'bye' });
       ROOM = code;
       try { if (EMBED) parent.postMessage({ type: 'hide-room', room: ROOM }, '*'); } catch (e) { /* bỏ qua */ }
-      peers.forEach(dropBody); peers.clear(); bots.forEach(dropBody); bots.length = 0;
+      peers.forEach(dropBody); peers.clear(); bots.forEach(dropBody); bots.length = 0; clearDolls();
       R = { ph: 'lobby', end: 0, dur: 1, no: 0, roles: {}, names: {}, win: null, bots: true, auto: 0, caught: {}, catches: {}, map: R.map, mode: 'classic' };
       rewarded = -1; myRoundRole = null; me.r = 'l'; me.o = 0; me.parts = null; dropBody(me); exitPaint(false);
       placeInLobby(me); lastSent = ''; sendT = 0;
@@ -1626,7 +1691,20 @@
       lobbySig = ''; showLobby();
     }
     let invOpen = false, invData = null, invSent = new Set(), roomTyped = '';
-    addEventListener('message', (e) => { const m = e.data || {}; if (m.type === 'hide-friends-list') { invData = m; lobbySig = ''; renderLobby(); } });
+    addEventListener('message', (e) => { const m = e.data || {}; if (m.type === 'hide-friends-list') { invData = m; lobbySig = ''; renderLobby(); } else if (m.type === 'hide-board-data') { weekBoard = m; lobbySig = ''; if (R.ph === 'lobby') renderLobby(); } });
+    let weekBoard = null;
+    const fmtN = (n) => Number(n || 0).toLocaleString('vi-VN');
+    function boardHtml() {
+      if (!EMBED) return '';
+      const B = weekBoard;
+      if (!B) return '<div class="lbl">🏆 Giải đấu tuần</div><div class="plist"><span>Đang tải bảng xếp hạng…</span></div>';
+      if (B.off) return `<div class="lbl">🏆 Giải đấu tuần</div><div class="plist"><span>${esc(B.off)}</span></div>`;
+      const md = (i) => ['🥇', '🥈', '🥉'][i] || `${i + 1}.`;
+      return `<div class="lbl">🏆 Giải đấu tuần · top 3 nhận ${B.prize.map((p) => fmtN(p)).join(' / ')} xu</div>
+        ${B.claim ? `<div class="seg" style="align-items:center;margin-bottom:8px"><span class="plist"><span class="me">🎉 Tuần trước bạn đạt hạng ${B.claim}!</span></span><button id="cupBtn" class="on">🏆 Nhận ${fmtN(B.prize[B.claim - 1])} xu</button></div>` : ''}
+        <div class="wkb">${B.top.length ? B.top.map((r, i) => `<div class="${r.me ? 'me' : ''}"><span>${md(i)} ${esc(r.n)}</span><small>🎯 ${r.c} · ${r.k} ván</small><b>${fmtN(r.p)} đ</b></div>`).join('') : '<div><span>Chưa ai có điểm tuần này — chơi 1 ván là lên bảng!</span></div>'}</div>
+        <div class="note" style="margin-top:6px;font-size:12.5px;color:#cbd5e1">${B.mine ? `Bạn: <b>hạng ${B.mine.rank}</b> · ${fmtN(B.mine.p)} điểm` : 'Mỗi ván được bao nhiêu xu thì cộng bấy nhiêu điểm.'}${B.last && B.last.length ? ` · Tuần trước: ${B.last.map((r, i) => `${md(i)} ${esc(r.n)}`).join(' ')}` : ''}</div>`;
+    }
     function sendInvite(to, toPid) {
       try { parent.postMessage({ type: 'hide-invite', to, toPid, room: ROOM }, '*'); } catch (e) { return; }
       invSent.add(to || toPid); toast('✉️ Đã gửi lời mời', 1500); lobbySig = ''; renderLobby();
@@ -1641,12 +1719,12 @@
       return `<div class="seg" style="margin-top:8px">${fr.map((f) => btn(f.u, f.n, `data-inv-u="${esc(f.u)}"`, f.on)).join('')}${near.map((r) => btn(r.p, '🧑 ' + r.n, `data-inv-p="${esc(r.p)}"`, true)).join('')}</div>
         <div class="tip">Bạn bè đang online ở khu nào cũng nhận được lời mời — bấm nhận là tự bay tới và vào đúng phòng này. Người offline sẽ không nhận được.</div>`;
     }
-    function showLobby() { if (R.ph !== 'lobby') return; $('ovLobby').classList.add('show'); lobbySig = ''; renderLobby(); ui(); }
+    function showLobby() { if (R.ph !== 'lobby') return; $('ovLobby').classList.add('show'); lobbySig = ''; renderLobby(); ui(); try { if (EMBED) parent.postMessage({ type: 'hide-board' }, '*'); } catch (e) { /* bỏ qua */ } }
     let lobbySig = '';
     function renderLobby() {
       const host = isHost(), hs = humans();
       const votes = {}; hs.forEach((p) => { if (p.vt) votes[p.vt] = (votes[p.vt] || 0) + 1; });
-      const sig = JSON.stringify([host, hs.map((p) => p.n + p.u), me.pf, me.vt, votes, R.bots, R.mode, !!R.auto, Object.keys(THUMBS).length, ROOM, invOpen, invData && [invData.friends, invData.near], [...invSent]]);
+      const sig = JSON.stringify([host, hs.map((p) => p.n + p.u), me.pf, me.vt, votes, R.bots, R.mode, !!R.auto, Object.keys(THUMBS).length, ROOM, invOpen, invData && [invData.friends, invData.near], [...invSent], weekBoard]);
       if (sig === lobbySig) return; lobbySig = sig;
       const total = hs.length + (R.bots ? Math.max(0, 5 - hs.length) : 0);
       $('lobbyCard').innerHTML = `
@@ -1655,7 +1733,7 @@
         <div class="rules">
           <div><b>🖌️ Tự tô từng chỗ</b>Kéo cọ lên người hình nhân, 🪣 đổ màu cả bộ phận, 🧪 hút đúng màu tường / đồ vật.</div>
           <div><b>🦎 Bám tường, bám trần</b>Dán người lên tường hoặc trần, trèo lên xuống, xoay ngang dọc tuỳ ý · 5 dáng: đứng, thu lu, nằm, dang tay, ngồi.</div>
-          <div><b>🎁 Thưởng xu</b>Trốn sống sót +50 · bị bắt +10 · bắt 1 người +15 · huýt sáo +5.</div>
+          <div><b>🎁 Thưởng xu</b>Trốn sống sót +50 · bị bắt +10 · bắt 1 người +15 · huýt sáo +5 · 👯 Đôi: săn giỏi nhất +30.</div>
         </div>
         <div class="lbl">Phòng chơi · rủ bạn bè</div>
         <div class="seg" style="align-items:center">
@@ -1673,10 +1751,11 @@
         <div class="lbl">Bạn muốn làm</div>
         <div class="seg">${[['h', '🫥 Trốn'], ['any', '🎲 Ngẫu nhiên'], ['s', '🔫 Tìm']].map(([v, t]) => `<button data-pf="${v}" class="${me.pf === v ? 'on' : ''}">${t}</button>`).join('')}</div>
         <div class="lbl">Chế độ ${host ? '(chủ phòng chọn)' : ''}</div>
-        <div class="seg">${[['classic', '🎯 Cổ điển', 'Bị bắt thì ra ngoài xem'], ['infect', '🦠 Lây nhiễm', 'Bị bắt thì thành người tìm']].map(([v, t, s]) => `<button data-mode="${v}" class="${R.mode === v ? 'on' : ''}" ${host ? '' : 'disabled'}>${t}<small>${s}</small></button>`).join('')}
+        <div class="seg">${[['classic', '🎯 Cổ điển', 'Bị bắt thì ra ngoài xem'], ['infect', '🦠 Lây nhiễm', 'Bị bắt thì thành người tìm'], ['double', '👯 Đôi', 'Ai cũng trốn rồi cùng đi săn']].map(([v, t, s]) => `<button data-mode="${v}" class="${R.mode === v ? 'on' : ''}" ${host ? '' : 'disabled'}>${t}<small>${s}</small></button>`).join('')}
           ${host ? `<button id="botTg" class="${R.bots ? 'on' : ''}">🤖 Bot cho đủ 5 người: ${R.bots ? 'BẬT' : 'TẮT'}</button>` : ''}</div>
         <div class="lbl">Trong phòng (${hs.length})</div>
         <div class="plist">${hs.map((p) => `<span class="${p === me ? 'me' : ''}">${p.u === hostId() ? '👑 ' : ''}${esc(p.n)}${p === me ? ' (bạn)' : ''}${p.vt ? ' · ' + MAPS[p.vt].icon : ''}</span>`).join('')}${R.bots && hs.length < 5 ? `<span>🤖 +${5 - hs.length} bot</span>` : ''}</div>
+        ${boardHtml()}
         <div class="foot">
           <span class="note" id="lobNote">${R.auto ? `⏱ Tự bắt đầu sau <b>${Math.ceil((R.auto - Date.now()) / 1000)}</b> giây` : host ? (total >= 2 ? 'Sẵn sàng thì bấm Bắt đầu' : 'Cần thêm người hoặc bật bot') : 'Chờ chủ phòng 👑 bắt đầu…'}</span>
           <button class="cbtn" id="walkBtn">🚶 Đi dạo</button>
@@ -1688,6 +1767,7 @@
       L.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => { if (!isHost()) return; R.mode = b.dataset.mode; net(roundMsg()); lobbySig = ''; renderLobby(); }; });
       const bt = $('botTg'); if (bt) bt.onclick = () => { R.bots = !R.bots; net(roundMsg()); lobbySig = ''; renderLobby(); };
       const sb = $('startBtn'); if (sb) sb.onclick = () => startRound();
+      const cb = $('cupBtn'); if (cb) cb.onclick = () => { cb.disabled = true; cb.textContent = '⏳ Đang nhận…'; parent.postMessage({ type: 'hide-claim' }, '*'); };
       const mk = $('mkRoom'); if (mk) mk.onclick = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 5; i++) c += A[rand(A.length)]; joinRoom(c); invOpen = true; if (EMBED) parent.postMessage({ type: 'hide-friends' }, '*'); };
       const pr = $('pubRoom'); if (pr) pr.onclick = () => joinRoom('');
       $('invBtn').onclick = () => { invOpen = !invOpen; if (invOpen && EMBED) { invData = null; parent.postMessage({ type: 'hide-friends' }, '*'); } lobbySig = ''; renderLobby(); };
@@ -1702,6 +1782,16 @@
       const win = R.win, mine = myRoundRole;
       const ent = Object.keys(R.names || {}).map((u) => ({ u, n: nameOf(u), r: R.roles[u], c: R.catches[u] || 0, caught: !!R.caught[u] }));
       const iWon = mine && ((win === 's') === (mine === 's'));
+      if (win === 'd') {
+        const rows = ent.filter((e) => !e.u.startsWith('doll:')).sort((a, b) => b.c - a.c), top = rows.length ? rows[0].c : 0;
+        $('endCard').innerHTML = `
+        <div class="win">👯 ${top ? `${esc(rows.filter((e) => e.c === top).map((e) => e.n).join(', '))} SĂN GIỎI NHẤT` : 'KHÔNG AI BẮN TRÚNG'}</div>
+        <div class="sub" style="text-align:center">${mine ? (top && R.catches[ME] === top ? '🎉 Bạn là thợ săn số 1!' : R.caught['doll:' + ME] ? '😅 Hình nhân của bạn bị bắn rồi' : '🫥 Hình nhân của bạn sống sót!') : 'Ván sau bạn sẽ được vào chơi'}${R.myCoins != null && mine ? ` · <b style="color:#fde047">+${R.myCoins} xu</b>` : ''} · ${MAP.icon} ${MAP.name}</div>
+        <table class="res">${rows.map((e, i) => `<tr><td>${top && e.c === top ? '🏆' : `${i + 1}.`} ${esc(e.n)}${e.u === ME ? ' (bạn)' : ''}</td><td>🎯 bắn trúng ${e.c} · 🪆 ${R.caught['doll:' + e.u] ? 'bị bắn' : 'sống sót'}</td></tr>`).join('')}</table>
+        <div class="foot"><span class="note">Ván mới sau vài giây…</span><button class="cbtn" id="endClose">Đóng</button></div>`;
+        $('endClose').onclick = () => $('ovEnd').classList.remove('show');
+        $('ovEnd').classList.add('show'); R.myCoins = null; return;
+      }
       $('endCard').innerHTML = `
         <div class="win">${win === 's' ? '🔫 NGƯỜI TÌM THẮNG' : '🫥 NGƯỜI TRỐN THẮNG'}</div>
         <div class="sub" style="text-align:center">${mine ? (iWon ? '🎉 Phe bạn thắng!' : '😅 Phe bạn thua rồi') : 'Ván sau bạn sẽ được vào chơi'}${R.myCoins != null && mine ? ` · <b style="color:#fde047">+${R.myCoins} xu</b>` : ''} · ${MAP.icon} ${MAP.name}</div>
@@ -1717,7 +1807,7 @@
     let lastHidden = performance.now();
     setInterval(() => { if (!document.hidden) { lastHidden = performance.now(); return; } const n = performance.now(); update(Math.min(0.25, (n - lastHidden) / 1000)); lastHidden = n; }, 100);
     addEventListener('pagehide', () => net({ k: 'bye' }));
-    if (Q.has('debug')) window.__TKH = { me, peers, bots, R: () => R, hostSet, setMap, camoScore, MAPS, SEEK_MS, startRound, joinRoom, toggleStick, stickOn, unstick, enterPaint, exitPaint, shootAt, camera, CAM, bgAt, paintAt, dropAt, setColor };
+    if (Q.has('debug')) window.__TKH = { me, peers, bots, dolls, R: () => R, onHit, hostSet, setMap, camoScore, MAPS, SEEK_MS, startRound, joinRoom, toggleStick, stickOn, unstick, enterPaint, exitPaint, shootAt, camera, CAM, bgAt, paintAt, dropAt, setColor };
 
     setMap('mansion'); placeInLobby(me);
     $('loading').remove();

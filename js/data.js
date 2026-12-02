@@ -75,6 +75,12 @@ const DATA = {
     { id: 'candy', name: 'Xếp Kẹo', icon: '🍬', color: '#e64980', div: 120, native: true },
     { id: 'zombie', name: 'Zombie Tsunami', short: 'Zombie', icon: '🧟', color: '#5c940d', div: 50, native: true },
     { id: 'fruit', name: 'Chém Hoa Quả', short: 'Chém Quả', icon: '🍉', color: '#e8590c', div: 2.5, native: true },
+    { id: 'birdshot', name: 'Bắn Chim', icon: '🐦', color: '#1c7ed6', div: 100 },
+    { id: 'g2048', name: '2048', icon: '🔢', color: '#f59f00', div: 175 },
+    { id: 'batchu', name: 'Bắt Chữ', icon: '🔤', color: '#e8590c', div: 35 },
+    { id: 'thuthanh', name: 'Vườn Rau Thủ Thành', short: 'Thủ Thành', icon: '🌱', color: '#2f9e44', div: 15 },
+    { id: 'xepgach', name: 'Xếp Gạch', icon: '🧱', color: '#7048e8', div: 450 },
+    { id: 'sudoku', name: 'Sudoku', icon: '🧩', color: '#4263eb', div: 20 },
   ],
   CROPS: {
     wheat: { name: 'Lúa mì', icon: '🌾', seed: 2, sell: 5, time: 300, xp: 4, lvl: 1, yield: 4 },
