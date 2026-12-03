@@ -716,6 +716,7 @@
     if (S.weeds && S.weeds[i]) { if (helperBusy) delete S.weeds[i]; else return false; }
     if (false) { UI.toast(`${DATA.CROPS[crop].icon} ${DATA.CROPS[crop].name} chỉ gieo được vào mùa ${SEASON.seasonsOf(crop)}`, 3500); return false; }
     S.inv[key]--;
+    if (!helperBusy) S.lastSown = { ...(S.lastSown || {}), [isFlowerBed(Math.floor(i / TPB)) ? 'f' : 'c']: crop };
     // có khả năng bị sâu ở giữa chừng (khác mốc khát nước)
     const pestAt = Math.random() < DATA.PEST.chance ? Math.round((0.15 + Math.random() * 0.55) * 1000) / 1000 : 0;
     S.tiles[i] = { crop, plantedAt: Date.now(), watered: false, pestAt: pestAt === DATA.THIRSTY_AT ? pestAt + 0.01 : pestAt };
@@ -3136,6 +3137,15 @@
   };
   let helperSaid = 0;
   AV.helperNow = () => setTimeout(helperTick, 300);
+  /** hạt lời nhất (lãi mỗi giờ của 1 ô) trong các loại thoả điều kiện ok */
+  AV.bestSeed = (k0, ok) => {
+    const list = Object.keys(DATA.CROPS).filter(ok);
+    if (!list.length) return null;
+    // cô tự thu hoạch liên tục → tính lãi mỗi giờ; không thì cây chín nằm chờ chủ → tính lãi mỗi lần gặt
+    const perHour = !!(S.helper && S.helper.auto);
+    const gain = (c) => { const d = DATA.CROPS[c]; return (d.sell * d.yield - d.seed) / (perHour ? d.time : 1); };
+    return list.sort((a, b) => gain(b) - gain(a))[0];
+  };
   let helperBusy = false;
   function helperTick() {
     if (!AV.helperActive()) return;
@@ -3154,16 +3164,33 @@
       if (auto && st.fedAt && now - st.fedAt >= cfg.time * 1000) { collect(st.took || {}); st.took = null; st.fedAt = 0; addXP(cfg.xp); r.animal++; }
       if (!st.fedAt) { if ((S.inv.wheat || 0) >= cfg.feed) { S.inv.wheat -= cfg.feed; st.fedAt = now; r.feed++; } else noWheat = true; }
     };
-    S.coop = S.coop || { fedAt: 0 };
-    if (hasHerd('coop', S)) barn(S.coop, DATA.COOP, (took) => add('egg', Math.max(1, DATA.COOP.eggs - (took.egg || 0))));
-    S.pen = normPen(S.pen);
-    Object.keys(DATA.PENS).forEach((k) => hasHerd(k, S) && barn(S.pen[k], DATA.PENS[k], (took) => Object.entries(DATA.PENS[k].out).forEach(([id, n]) => add(id, Math.max(1, n - (took[id] || 0))))));
-    if (noWheat && Date.now() - (S.helper.noWheatAt || 0) > 1800000) { S.helper.noWheatAt = Date.now(); UI.toast('🧑‍🌾 Cô giúp việc: hết lúa mì 🌾 để cho gà, bò, cừu, heo ăn rồi — trồng thêm lúa mì nhé!', 5000); }
+    /* 🛒 tự mua khi hết (công tắc riêng, có hạn mức xu / ngày) */
+    const autoBuy = !!S.helper.buy, today = new Date().toDateString();
+    if (!S.helper.spent || S.helper.spent.day !== today) S.helper.spent = { day: today, n: 0 };
+    const budget = Math.max(0, S.helper.budget == null ? 20000 : +S.helper.budget || 0);
+    let bought = 0, overBudget = false;
+    const pay = (cost) => {
+      if (!autoBuy || cost <= 0) return false;
+      if (S.helper.spent.n + cost > budget || S.coins < cost) { overBudget = true; return false; }
+      S.coins -= cost; S.helper.spent.n += cost; bought += cost; return true;
+    };
+    const restock = (id, price, n) => { if ((S.inv[id] || 0) > 0) return; if (pay(price * n)) addItem(id, n); };
+    /** loại hạt cô mua cho luống b: theo lựa chọn trong bảng thuê */
+    const seedFor = (b) => {
+      const k0 = b * TPB, kind = isFlowerBed(b) ? 'f' : 'c';
+      const ok = (c) => DATA.CROPS[c] && S.level >= (DATA.CROPS[c].lvl || 1) && DATA.CROPS[c].seed > 0 && AV.cropAllowed(k0, c) && (typeof SEASON === 'undefined' || SEASON.inSeason(c));
+      const mode = S.helper.seedMode || 'last';
+      const pick = mode === 'pick' ? (S.helper.pick || {})[kind] : mode === 'last' ? (S.lastSown || {})[kind] : null;
+      if (pick && ok(pick)) return pick;
+      return AV.bestSeed(k0, ok);
+    };
     for (let b = 0; b < DATA.BED_COUNT; b++) {
       if (!S.beds[b]) continue;
       const tiles = S.tiles.slice(b * TPB, b * TPB + TPB);
       // thu hoạch chỉ khi chủ bật "tự thu hoạch" (tắt thì để cây chín cho chủ tự hái — bạn bè còn sang trộm được)
       if (auto && tiles.some((t) => t.crop && tileState(t).stage === 2)) { const n = tiles.filter((t) => t.crop && tileState(t).stage === 2).length; if (harvestBed(b, got)) r.harvest += n; }
+      if (autoBuy && tiles.some((t) => t.crop && tileState(t).pest)) restock('pesticide', DATA.PEST.price, 6);
+      if (autoBuy && tiles.some((t) => t.crop && !t.fert && tileState(t).stage >= 0 && tileState(t).stage < 2)) restock('fertilizer', DATA.FERT.price, 24);
       // diệt sâu (1 chai / luống)
       if (tiles.some((t) => t.crop && tileState(t).pest) && (S.inv.pesticide || 0) > 0) {
         S.inv.pesticide--;
@@ -3177,19 +3204,33 @@
         if (!t.watered) { if (st.thirsty) t.plantedAt += now - (t.plantedAt + DATA.THIRSTY_AT * total); t.plantedAt -= DATA.WATER_CUT * total; t.watered = true; r.water++; }
         if (!t.fert && (S.inv.fertilizer || 0) > 0) { S.inv.fertilizer--; t.plantedAt -= DATA.FERT.cut * total; t.fert = true; r.fert++; }
       });
-      // gieo hạt vào ô trống (hạt đúng mùa, nhiều nhất trong túi)
+      // gieo hạt vào ô trống (hạt đúng mùa, nhiều nhất trong túi · bật tự mua thì mua loại đã chọn cho đủ)
+      let want = null;
+      if (autoBuy) {
+        const empty = tiles.filter((t) => !t.crop).length;
+        want = empty ? seedFor(b) : null;
+        if (want) {
+          const lack = empty - (S.inv['seed_' + want] || 0), price = DATA.CROPS[want].seed;
+          if (lack > 0) { let n = lack; while (n > 0 && !pay(price * n)) n = Math.floor(n / 2); if (n > 0) addItem('seed_' + want, n); }
+        }
+      }
       for (let k = b * TPB; k < b * TPB + TPB; k++) {
         if (S.tiles[k].crop) continue;
         const seeds = Object.keys(DATA.CROPS).filter((c) => (S.inv['seed_' + c] || 0) > 0 && AV.cropAllowed(k, c) && (typeof SEASON === 'undefined' || SEASON.inSeason(c)));
         if (!seeds.length) break;
         seeds.sort((a, b2) => (S.inv['seed_' + b2] || 0) - (S.inv['seed_' + a] || 0));
-        const c = seeds[0];
+        const c = want && seeds.includes(want) ? want : seeds[0];
         S.inv['seed_' + c]--;
         const pestAt = Math.random() < DATA.PEST.chance ? Math.round((0.15 + Math.random() * 0.55) * 1000) / 1000 : 0;
         S.tiles[k] = { crop: c, plantedAt: now, watered: false, pestAt: pestAt === DATA.THIRSTY_AT ? pestAt + 0.01 : pestAt };
         r.plant++;
       }
     }
+    S.coop = S.coop || { fedAt: 0 };
+    if (hasHerd('coop', S)) barn(S.coop, DATA.COOP, (took) => add('egg', Math.max(1, DATA.COOP.eggs - (took.egg || 0))));
+    S.pen = normPen(S.pen);
+    Object.keys(DATA.PENS).forEach((k) => hasHerd(k, S) && barn(S.pen[k], DATA.PENS[k], (took) => Object.entries(DATA.PENS[k].out).forEach(([id, n]) => add(id, Math.max(1, n - (took[id] || 0))))));
+    if (noWheat && Date.now() - (S.helper.noWheatAt || 0) > 1800000) { S.helper.noWheatAt = Date.now(); UI.toast('🧑‍🌾 Cô giúp việc: hết lúa mì 🌾 để cho gà, bò, cừu, heo ăn rồi — trồng thêm lúa mì nhé!', 5000); }
     Object.entries(got).forEach(([c, n]) => { if (!DATA.CROPS[c]) addItem(c, n); }); // nông sản ruộng đã vào túi trong harvestBed
     // 🌳 hái cây ăn quả
     if (auto && S.trees) DATA.ORCHARD.forEach((id, i) => {
@@ -3198,14 +3239,16 @@
       const n = Math.max(1, st.f.yield - (S.trees[i].stolen || 0)) * (typeof EVENTS !== 'undefined' ? EVENTS.mult() : 1);
       S.trees[i].at = now; S.trees[i].stolen = 0; addItem(id, n); addXP(st.f.xp); r.tree++;
     });
+    if (overBudget && autoBuy && Date.now() - (S.helper.budgetAt || 0) > 3600000) { S.helper.budgetAt = Date.now(); UI.toast(`🧑‍🌾 Cô giúp việc: ${S.coins < 100 ? 'bạn sắp hết xu' : `đã tiêu hết hạn mức ${budget.toLocaleString('vi-VN')} xu hôm nay`} — chưa mua thêm được hạt / phân / thuốc`, 5000); }
+    r.buy = bought;
     const any = Object.values(r).some((v) => v);
     if (!any) return;
-    changed();
+    changed(); if (bought) UI.updateHud();
     S.helper.stats = S.helper.stats || { harvest: 0, water: 0, spray: 0, fert: 0, plant: 0 };
     Object.keys(r).forEach((k) => { S.helper.stats[k] = (S.helper.stats[k] || 0) + r[k]; });
     if (Date.now() - helperSaid > 180000) {
       helperSaid = Date.now();
-      const parts = [r.animal && `thu hoạch ${r.animal} chuồng`, r.feed && `cho ăn ${r.feed} chuồng`, r.tree && `hái ${r.tree} cây`, r.harvest && `thu ${r.harvest} ô`, r.water && `tưới ${r.water}`, r.spray && `diệt sâu ${r.spray}`, r.fert && `bón phân ${r.fert}`, r.plant && `gieo ${r.plant}`].filter(Boolean);
+      const parts = [r.animal && `thu hoạch ${r.animal} chuồng`, r.feed && `cho ăn ${r.feed} chuồng`, r.tree && `hái ${r.tree} cây`, r.harvest && `thu ${r.harvest} ô`, r.water && `tưới ${r.water}`, r.spray && `diệt sâu ${r.spray}`, r.fert && `bón phân ${r.fert}`, r.plant && `gieo ${r.plant}`, r.buy && `mua đồ ${r.buy.toLocaleString('vi-VN')} xu`].filter(Boolean);
       UI.toast(`🧑‍🌾 Cô giúp việc: ${parts.join(' · ')}`, 4000);
     }
   }
