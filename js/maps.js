@@ -814,7 +814,7 @@ const MAPS = (() => {
 
   /* ---------- Khu giải trí ---------- */
   function fun() {
-    const m = base('fun', 'Khu giải trí', 6300, 1070);
+    const m = base('fun', 'Khu giải trí', 6900, 1070);
     ground(m, (g) => {
       paintGrass(g, m.w, m.h, 53);
       paintPaved(g, 120, 370, 5460, 460, '#f6e3d0');
@@ -907,6 +907,11 @@ const MAPS = (() => {
     aobj(m, KX, KY, (c, t) => (typeof HIDE !== 'undefined' ? HIDE.building(c, KX, KY, t) : null), { l: -260, t: -330, w: 520, h: 360 });
     col(m, KX - 230, KY - 60, 160, 56); col(m, KX + 70, KY - 60, 160, 56); col(m, KX - 70, KY - 60, 140, 24);
     inter(m, { x: KX - 70, y: KY - 140, w: 140, h: 142, ax: KX, ay: KY + 40, name: 'Tắc Kè Hoa (trốn tìm ngụy trang nhiều người)', use: () => (typeof HIDE !== 'undefined' ? HIDE.play() : UI.toast('Trò chơi đang chuẩn bị, tải lại trang nhé')), arrow: { x: KX, y: KY - 175, text: 'Chơi trốn tìm' } });
+    /* ⛏️ Đào Vàng Đại Chiến: đào vàng nhiều người */
+    const OX = 6480, OY = 780;
+    aobj(m, OX, OY, (c, t) => (typeof GOLDWAR !== 'undefined' ? GOLDWAR.building(c, OX, OY, t) : null), { l: -260, t: -320, w: 520, h: 350 });
+    col(m, OX - 240, OY - 60, 160, 56); col(m, OX + 80, OY - 60, 70, 56); col(m, OX - 80, OY - 60, 160, 24);
+    inter(m, { x: OX - 70, y: OY - 140, w: 140, h: 142, ax: OX, ay: OY + 40, name: 'Đào Vàng Đại Chiến (đào vàng nhiều người)', use: () => (typeof GOLDWAR !== 'undefined' ? GOLDWAR.play() : UI.toast('Trò chơi đang chuẩn bị, tải lại trang nhé')), arrow: { x: OX, y: OY - 250, text: 'Đào vàng' } });
     m.spawn = { x: 1050, y: 875 };
     m.bounds = { l: 20, t: 380, r: m.w - 20, b: m.h - 40 };
     return m;
