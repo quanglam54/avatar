@@ -1,6 +1,6 @@
 /* ⛏️ ĐÀO VÀNG ĐẠI CHIẾN — đào vàng nhiều người chung một mỏ. Cổng hầm mỏ ở cuối Khu giải trí.
  * Game chạy trong khung (arcade/games/goldwar.html); tin nhắn đi qua kênh của Khu giải trí (NET.sendGold).
- * Hết trận game gửi về số xu thưởng (tối đa 150 xu/trận). */
+ * Hết trận game gửi về số xu thưởng (vàng cuối trận đổi ra xu, tối đa 500 xu/trận). */
 const GOLDWAR = (() => {
   let sess = null; // { sid, paid, room }
   const S = () => AV.S;
@@ -31,7 +31,7 @@ const GOLDWAR = (() => {
     if (!sess || m.sid !== sess.sid) return;
     if (sess.paid >= 30) return; // chặn gửi thưởng dồn dập
     sess.paid++;
-    const coins = Math.max(0, Math.min(150, m.coins | 0));
+    const coins = Math.max(0, Math.min(500, m.coins | 0));
     if (!coins) return;
     S().coins += coins;
     UI.updateHud();
