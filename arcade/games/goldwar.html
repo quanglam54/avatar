@@ -162,7 +162,7 @@
     /* ================= Hằng số luật chơi ================= */
     let W = 840; const H = 920, SURF = 178, W_TALL = 840, W_WIDE = 1400;
     const REST = 26, AMP = 1.22, SWING_W = 2.0, OUT_SPEED = 620, EMPTY_SPEED = 860, PULL = 600;
-    const PLAY_MS = 45000, SHOP_MS = 15000, READY_MS = 3200, END_MS = 16000, AUTO_MS = 20000, LEVELS = 5;
+    const PLAY_MS = 45000, SHOP_MS = 15000, READY_MS = 3200, END_MS = 16000, AUTO_MS = 20000, LEVELS = 15;
     const COLORS = ['#ef4444', '#3b82f6', '#22c55e', '#eab308'];
     const CNAMES = ['Đỏ', 'Xanh dương', 'Xanh lá', 'Vàng'];
     const CHARS = {
@@ -710,9 +710,9 @@
       if (idx >= 0 && rewarded !== R.no) {
         rewarded = R.no;
         const hum = rk.filter((r) => !r.bot).length;
+        // tính tiền cuối trận: vàng cuối cùng đổi ra xu (25$ = 1 xu) + thưởng hạng, chơi với bot thì giảm
         const f = hum >= 3 ? 1 : hum === 2 ? 0.85 : 0.6;
-        const endless = R.mode === 'endless' ? Math.min(1.25, 0.3 + 0.15 * R.lv) : 1;
-        coins = clamp(Math.round([120, 80, 50, 30][idx] * f * endless), 0, 150);
+        coins = clamp(Math.round((Math.max(0, rk[idx].g) / 25 + [60, 40, 20, 0][idx]) * f), 0, 500);
         try { parent.postMessage({ type: 'gold-reward', sid: SID, coins, rank: idx + 1, gold: rk[idx].g, players: rk.length }, '*'); } catch (e) { /* bỏ qua */ }
         R.myCoins = coins;
         if (idx === 0) sfx.win(); else sfx.ding(true);
@@ -1078,7 +1078,7 @@
       const rk = ranking(), idx = rk.findIndex((r) => r.u === ME);
       setH('hGold', inMatch(ME) ? fmt(R.sc[ME] || 0) : '$0');
       setH('hRank', R.ph === 'lobby' ? 'Phòng chờ' : idx >= 0 ? `Hạng #${idx + 1}/${rk.length}` : '👀 Đang xem');
-      setH('hLv', R.ph === 'lobby' ? '⛏️ Đào Vàng Đại Chiến' : `Màn ${R.lv}${R.mode === 'duel' ? '/' + LEVELS : ''} · ${R.mode === 'endless' ? '♾️ Vô tận' : '⚔️ Đấu 5 màn'}${R.ph === 'shop' ? ' · 🛒 Mua sắm' : ''}`);
+      setH('hLv', R.ph === 'lobby' ? '⛏️ Đào Vàng Đại Chiến' : `Màn ${R.lv}${R.mode === 'duel' ? '/' + LEVELS : ''} · ${R.mode === 'endless' ? '♾️ Vô tận' : '⚔️ Đấu 15 màn'}${R.ph === 'shop' ? ' · 🛒 Mua sắm' : ''}`);
       setH('hTgt', R.ph === 'lobby' ? (R.auto ? `Tự bắt đầu sau ${Math.max(0, Math.ceil((R.auto - Date.now()) / 1000))} giây` : 'Chờ bắt đầu…') : `🎯 Cả đội: ${fmt(R.gn)} / ${fmt(R.tg)}`);
       const pct = R.tg ? clamp((R.gn / R.tg) * 100, 0, 100) : 0;
       $('hBar').style.width = pct + '%'; $('hBar').classList.toggle('ok', pct >= 100);
@@ -1144,7 +1144,7 @@
       const who = {}; hs.forEach((p) => { (who[p.ch] = who[p.ch] || []).push(p.me ? 'bạn' : p.n); });
       $('lobbyCard').innerHTML = `
         <h2>⛏️ Đào Vàng Đại Chiến</h2>
-        <div class="sub">1–4 thợ mỏ chung một hầm vàng! Thả móc, giành vàng, kim cương, túi bí ẩn — ai nhanh tay hơn thì được. 5 màn, mỗi màn 45 giây, giữa màn ghé cửa hàng.</div>
+        <div class="sub">1–4 thợ mỏ chung một hầm vàng! Thả móc, giành vàng, kim cương, túi bí ẩn — ai nhanh tay hơn thì được. 15 màn, mỗi màn 45 giây, giữa màn ghé cửa hàng. Hết trận, vàng cuối cùng đổi ra xu (25$ = 1 xu) + thưởng hạng.</div>
         <div class="rules">
           <div><b>🪝 Thả móc</b>Chạm màn hình hoặc Space khi móc chỉ đúng hướng. Đồ càng nặng kéo càng chậm.</div>
           <div><b>⚔️ Giành giật</b>Hai móc cùng chộp một món — chủ phòng xử ai chạm trước. Cướp được là có thưởng!</div>
@@ -1164,7 +1164,7 @@
         <div class="lbl">Chọn thợ mỏ</div>
         <div class="chars">${CH_IDS.map((id) => `<button class="chc ${myChar === id ? 'on' : ''}" data-ch="${id}"><img src="${portrait(id)}" alt=""><b>${CHARS[id].ic} ${CHARS[id].n}</b><small>${CHARS[id].d}</small>${who[id] ? `<span class="who">${esc(who[id].join(', ')).slice(0, 24)}</span>` : ''}</button>`).join('')}</div>
         <div class="lbl">Chế độ ${host ? '(bạn là chủ phòng 👑)' : '(chủ phòng chọn)'}</div>
-        <div class="seg">${[['duel', '⚔️ Đấu 5 màn', 'Ai nhiều vàng nhất thắng'], ['endless', '♾️ Vô tận', 'Cả đội đạt mục tiêu thì đi tiếp']].map(([v, t, s]) => `<button data-mode="${v}" class="${R.mode === v ? 'on' : ''}" ${host ? '' : 'disabled'}>${t}<small>${s}</small></button>`).join('')}
+        <div class="seg">${[['duel', '⚔️ Đấu 15 màn', 'Ai nhiều vàng nhất thắng'], ['endless', '♾️ Vô tận', 'Cả đội đạt mục tiêu thì đi tiếp']].map(([v, t, s]) => `<button data-mode="${v}" class="${R.mode === v ? 'on' : ''}" ${host ? '' : 'disabled'}>${t}<small>${s}</small></button>`).join('')}
           ${host ? `<button id="botTg" class="${R.bots ? 'on' : ''}">🤖 Bot: ${R.bots ? 'BẬT' : 'TẮT'}<small>Thêm bot cho đủ 4 người</small></button>` : ''}</div>
         <div class="lbl">Trong phòng (${hs.length})</div>
         <div class="plist">${hs.map((p) => `<span class="${p.me ? 'me' : ''}">${p.u === hostId() ? '👑 ' : ''}${CHARS[p.ch] ? CHARS[p.ch].ic : ''} ${esc(p.n)}${p.me ? ' (bạn)' : ''}</span>`).join('')}${R.bots && hs.length < 4 ? `<span>🤖 +${4 - hs.length} bot</span>` : ''}</div>
@@ -1226,7 +1226,7 @@
       const cols = ['linear-gradient(#fde047,#ca8a04)', 'linear-gradient(#e5e7eb,#9ca3af)', 'linear-gradient(#fdba74,#c2410c)', 'linear-gradient(#a5b4fc,#4f46e5)'];
       $('endCard').innerHTML = `
         <div class="win">${rk[0] ? `🏆 ${esc(rk[0].n)} VÔ ĐỊCH!` : 'KẾT THÚC'}</div>
-        <div class="sub" style="text-align:center">${R.mode === 'endless' ? `♾️ Vô tận: cả đội trụ được ${R.ok ? R.lv : R.lv - 1} màn` : '⚔️ Đấu 5 màn'}${idx >= 0 ? ` · Bạn hạng <b>#${idx + 1}</b>` : ''}${R.myCoins != null && idx >= 0 ? ` · <b style="color:#fde047">+${R.myCoins} xu</b>` : ''}</div>
+        <div class="sub" style="text-align:center">${R.mode === 'endless' ? `♾️ Vô tận: cả đội trụ được ${R.ok ? R.lv : R.lv - 1} màn` : '⚔️ Đấu 15 màn'}${idx >= 0 ? ` · Bạn hạng <b>#${idx + 1}</b>` : ''}${R.myCoins != null && idx >= 0 ? ` · <b style="color:#fde047">+${R.myCoins} xu</b>` : ''}</div>
         <div class="podium">${order.map((i) => { const r = rk[i]; return `<div class="pcol"><img src="${portrait(r.ch)}" alt=""><div class="nm" style="color:${colorOf(r.u)}">${esc(r.n)}${r.u === ME ? ' (bạn)' : ''}</div><div class="gd">${fmt(r.g)}</div><div class="blk" style="height:${hgt[i]}px;background:${cols[i]}">${medal[i]}</div></div>`; }).join('')}</div>
         <div class="foot"><span class="note">Về phòng chờ sau vài giây…</span><button class="cbtn" id="endClose">Đóng</button></div>`;
       $('endClose').onclick = () => $('ovEnd').classList.remove('show');
